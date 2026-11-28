@@ -45,6 +45,12 @@ static MARKED_HEADING_RE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("valid marked heading regex")
 });
 
+// pdf-inspector renders ordinal suffixes as HTML tags: "12<sup>th</sup>
+// November 2026". Strip them before any other normalisation so date,
+// heading, and speaker regexes see plain text ("12th November 2026").
+static SUPERSCRIPT_TAG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"</?su[bp]>").expect("valid sup/sub tag regex"));
+
 #[derive(Debug, thiserror::Error)]
 pub enum PdfError {
     #[error("PDF inspection failed: {0}")]
@@ -288,8 +294,9 @@ fn normalize(text: &str) -> String {
 }
 
 fn prepare_markdown(markdown: &str) -> String {
+    let without_superscript_tags = SUPERSCRIPT_TAG_RE.replace_all(markdown, "");
     let with_malformed_speakers = MALFORMED_MARKED_SPEAKER_RE
-        .replace_all(markdown, "\n${speaker}:\n")
+        .replace_all(&without_superscript_tags, "\n${speaker}:\n")
         .into_owned();
     let with_inner_colons = MARKED_SPEAKER_INNER_COLON_RE
         .replace_all(&with_malformed_speakers, "\n${speaker}:\n")
@@ -623,5 +630,61 @@ Petition.
             extract_text(b"<html>not a pdf</html>".to_vec()).await,
             Err(PdfError::Inspector(_))
         ));
+    }
+
+    #[tokio::test]
+    async fn parses_hansard_pdf_with_superscript_ordinals() {
+        // Mzalendo's Hansard PDFs render ordinal suffixes as HTML tags
+        // ("12<sup>th</sup> November 2026"). Saved from document/3301; before
+        // the sup-tag strip these failed with "Missing required PDF field:
+        // date".
+        let bytes = std::fs::read(
+            "fixtures/current/hansard_pdf_superscript_ordinals_national_assembly.pdf",
+        )
+        .expect("fixture PDF must be readable");
+        let text = extract_text(bytes).await.unwrap();
+        let sitting = parse_sitting(&text, "https://mzalendo.com/source.pdf").unwrap();
+
+        assert_eq!(sitting.house, House::NationalAssembly);
+        assert_eq!(sitting.date.to_string(), "2026-11-12");
+        assert_eq!(sitting.day_of_week, "Thursday");
+        assert!(
+            sitting
+                .sections
+                .iter()
+                .flat_map(|section| {
+                    section.contributions.iter().chain(
+                        section
+                            .subsections
+                            .iter()
+                            .flat_map(|sub| sub.contributions.iter()),
+                    )
+                })
+                .any(|contribution| !contribution.content.trim().is_empty())
+        );
+    }
+
+    #[tokio::test]
+    async fn parses_senate_hansard_pdf_without_picking_up_a_body_date() {
+        // Saved from document/3165: the header date is wrapped in <sup> tags,
+        // so DATE_RE used to skip it and capture a stray date from the body,
+        // which then failed listing-identity validation in the scraper.
+        let bytes = std::fs::read("fixtures/current/hansard_pdf_superscript_ordinals_senate.pdf")
+            .expect("fixture PDF must be readable");
+        let text = extract_text(bytes).await.unwrap();
+        let sitting = parse_sitting(&text, "https://mzalendo.com/source.pdf").unwrap();
+
+        assert_eq!(sitting.house, House::Senate);
+        assert_eq!(sitting.date.to_string(), "2026-07-15");
+        assert_eq!(sitting.day_of_week, "Wednesday");
+    }
+
+    #[test]
+    fn prepare_markdown_strips_superscript_html_tags() {
+        assert_eq!(
+            prepare_markdown("12<sup>th</sup> November 2026"),
+            "12th November 2026"
+        );
+        assert_eq!(prepare_markdown("H<sub>2</sub>O"), "H2O");
     }
 }
