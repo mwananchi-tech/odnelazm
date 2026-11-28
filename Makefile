@@ -12,12 +12,23 @@ PIPELINE = ./target/release/odnelazm-pipeline
 
 PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-url $(METRICS_URL),)
 
-.PHONY: build ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
+.PHONY: build check fmt ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
         enrich-all db-pull db-push metrics-up metrics-down metrics-logs
 
 build:
 	cargo build -p odnelazm-ingest --release
+
+## Quality
+
+# Mirrors CI (.github/workflows/rust-checks.yaml). Run before pushing.
+check:
+	cargo fmt --all -- --check
+	cargo clippy -- -D warnings
+	cargo test --no-fail-fast
+
+fmt:
+	cargo fmt --all
 
 ## Ingestion
 

@@ -1,0 +1,7 @@
+# Single source of truth for the Rust version used locally and in CI.
+# Keep in sync with:
+#   - .github/workflows/rust-checks.yaml (dtolnay/rust-toolchain@<version>)
+#   - crates/odnelazm-mcp/Dockerfile (FROM rust:<minor>)
+# The workspace uses [lints.cargo], which requires Rust 1.100+.
+[toolchain]
+channel = "1.100.1"
