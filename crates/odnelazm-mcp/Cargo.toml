@@ -37,4 +37,7 @@ tokio = { version = "1.50.0", features = [
   "signal",
 ] }
 tokio-util = "0.7.18"
-tower-http = { version = "0.6", features = ["cors"] }
+
+# Fails the build on unused dependencies (Rust 1.100+ cargo lint).
+[lints.cargo]
+unused_dependencies = "deny"

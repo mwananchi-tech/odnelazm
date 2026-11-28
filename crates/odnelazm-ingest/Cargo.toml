@@ -34,3 +34,7 @@ clap = { version = "4", features = ["derive", "env"] }
 [[bin]]
 name = "odnelazm-pipeline"
 path = "src/bin/pipeline.rs"
+
+# Fails the build on unused dependencies (Rust 1.100+ cargo lint).
+[lints.cargo]
+unused_dependencies = "deny"

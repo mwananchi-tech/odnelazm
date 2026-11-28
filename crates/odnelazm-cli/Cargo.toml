@@ -23,3 +23,7 @@ polars = { version = "0.52", default-features = false, features = ["json", "csv"
 serde = "1.0.228"
 serde_json = "1.0.150"
 tokio = { version = "1.50.0", features = ["macros", "rt-multi-thread"] }
+
+# Fails the build on unused dependencies (Rust 1.100+ cargo lint).
+[lints.cargo]
+unused_dependencies = "deny"
