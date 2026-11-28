@@ -1,4 +1,5 @@
-FROM rust:1.93 AS builder
+# Keep in sync with rust-toolchain.toml (single source of truth).
+FROM rust:1.100 AS builder
 WORKDIR /app
 COPY . .
 RUN cargo build --release --bin odnelazm-mcp-web
