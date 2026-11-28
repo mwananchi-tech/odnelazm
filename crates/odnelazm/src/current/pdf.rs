@@ -132,10 +132,26 @@ fn parse_house(text: &str) -> Result<House, PdfError> {
     Err(PdfError::MissingField("house"))
 }
 
+/// Parse the sitting date from the earliest calendar-consistent candidate.
+///
+/// Official PDFs occasionally misprint a cover-page date: the Senate morning
+/// sitting of 5 August 2026 is cover-dated "Wednesday, 9th August, 2026" —
+/// a Sunday — while its masthead carries the correct date. Candidates whose
+/// weekday label disagrees with the calendar are skipped; the masthead date
+/// then parses. If no candidate validates, the first candidate's error is
+/// reported, so single-candidate behaviour is unchanged.
 fn parse_date(text: &str) -> Result<(NaiveDate, String), PdfError> {
-    let captures = DATE_RE
-        .captures(text)
-        .ok_or(PdfError::MissingField("date"))?;
+    let mut first_invalid = None;
+    for captures in DATE_RE.captures_iter(text) {
+        match date_from_captures(&captures) {
+            Ok(parsed) => return Ok(parsed),
+            Err(error) => first_invalid = first_invalid.or(Some(error)),
+        }
+    }
+    Err(first_invalid.unwrap_or(PdfError::MissingField("date")))
+}
+
+fn date_from_captures(captures: &regex::Captures<'_>) -> Result<(NaiveDate, String), PdfError> {
     let day = captures[2]
         .parse::<u32>()
         .map_err(|error| PdfError::InvalidMetadata(error.to_string()))?;
@@ -686,5 +702,32 @@ Petition.
             "12th November 2026"
         );
         assert_eq!(prepare_markdown("H<sub>2</sub>O"), "H2O");
+    }
+
+    #[test]
+    fn parse_date_skips_cover_page_typos_and_uses_the_masthead_date() {
+        // The official Senate PDF for the morning sitting of 5 August 2026 is
+        // cover-dated "Wednesday, 9th August, 2026" — a Sunday — while its
+        // masthead carries the correct date.
+        let text = "Wednesday, 9th August, 2026 at 9.30 a.m.\n\
+                    THE HANSARD\n\
+                    Wednesday, 5th August 2026\n\
+                    The House met in the Senate Chamber, Parliament Buildings, at 9.32a.m.";
+        let (date, day_of_week) = parse_date(text).unwrap();
+        assert_eq!(date.to_string(), "2026-08-05");
+        assert_eq!(day_of_week, "Wednesday");
+    }
+
+    #[test]
+    fn parse_date_reports_the_first_candidate_when_none_validate() {
+        let text = "Friday, 9th August 2026"; // 9 August 2026 is a Sunday.
+        assert!(matches!(
+            parse_date(text),
+            Err(PdfError::InvalidMetadata(_))
+        ));
+        assert!(matches!(
+            parse_date("no date in this text"),
+            Err(PdfError::MissingField("date"))
+        ));
     }
 }
