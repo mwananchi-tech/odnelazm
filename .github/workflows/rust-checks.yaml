@@ -18,9 +18,11 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v6
 
-      # Keep in sync with rust-toolchain.toml (single source of truth).
+      # Keep in sync with rust-toolchain.toml (single source of truth). The
+      # action has no patch-level refs, so pin the minor; rustup resolves it to
+      # the latest 1.100.x, and rust-toolchain.toml pins the exact patch.
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@1.100.1
+        uses: dtolnay/rust-toolchain@1.100
 
       - name: Setup Rust cache
         uses: Swatinem/rust-cache@v2
