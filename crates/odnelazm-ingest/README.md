@@ -8,7 +8,7 @@ Used as the data backend for [Bunge Hub](https://github.com/mwananchi-tech/bunge
 
 - Rust (stable)
 - PostgreSQL 14+
-- [LM Studio](https://lmstudio.ai) with a loaded model (for the `enrich` subcommand)
+- Any OpenAI-compatible LLM provider for the `enrich` subcommand: a local [LM Studio](https://lmstudio.ai) server, OpenRouter, OpenAI, Groq, or the OpenCode Go gateway
 
 ## Setup
 
@@ -295,7 +295,7 @@ reconciliation; after ingestion it can expose inactive historical projections.
 
 ## enrich
 
-Generates AI summaries using a locally running LM Studio model. Requires a model to be loaded and the server running at the specified URL.
+Generates AI summaries using any OpenAI-compatible chat-completions provider — a local LM Studio server (default) or a hosted API. The base URL selects the provider; the API key is optional for keyless local servers.
 
 ```bash
 odnelazm-pipeline enrich <TARGET> [OPTIONS]
@@ -314,8 +314,9 @@ odnelazm-pipeline enrich <TARGET> [OPTIONS]
 
 | Flag            | Description                                 | Default                 |
 | --------------- | ------------------------------------------- | ----------------------- |
-| `--llm-url`     | LM Studio base URL                          | `http://127.0.0.1:1234` |
-| `--model`       | Model identifier as shown in LM Studio      | `google/gemma-4-e4b`    |
+| `--llm-url`     | Provider base URL (see docs/enrichment.md) | `http://127.0.0.1:1234`  |
+| `--model`       | Model identifier as the provider names it  | `google/gemma-4-e4b`    |
+| `--api-key`     | Provider API key (env: `LLM_API_KEY`)      |                         |
 | `--temperature` | Sampling temperature                        | `0.3`                   |
 | `--batch`       | Number of items to fetch per database query | `10`                    |
 | `--concurrency` | Number of concurrent LLM requests           | `4`                     |
@@ -333,8 +334,11 @@ odnelazm-pipeline enrich sittings --model qwen/qwen3.5-9b --batch 5
 # Summarise topics (full transcript context, all speakers combined)
 odnelazm-pipeline enrich topics --model qwen/qwen3.5-9b --concurrency 2
 
-# Point at a different LM Studio instance
-odnelazm-pipeline enrich topic-speakers --llm-url http://192.168.1.10:1234 --model some/model
+# Point at a remote OpenAI-compatible provider
+odnelazm-pipeline enrich topic-speakers \
+  --llm-url https://openrouter.ai/api/v1 \
+  --api-key sk-or-... \
+  --model qwen/qwen3.5-9b
 ```
 
 Each enrichment run is idempotent. Items that already have a summary are skipped.
@@ -393,4 +397,3 @@ make enrich-all           MODEL=qwen/qwen3.5-9b METRICS_URL=http://localhost:909
 | `llm_input_tokens`                | counter | Total input tokens fed to the model                       |
 | `llm_output_tokens`               | counter | Total output tokens generated                             |
 | `llm_reasoning_tokens`            | counter | Total reasoning (chain-of-thought) tokens generated       |
-| `llm_time_to_first_token_seconds` | gauge   | Latency before the model starts generating, in seconds    |

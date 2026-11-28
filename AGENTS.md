@@ -36,7 +36,7 @@ monitoring/          Prometheus + Grafana provisioning (make metrics-up)
 | `cargo run -p odnelazm-cli -- sittings --help` | Run the CLI. |
 | `cargo run -p odnelazm-mcp --bin mcp-local` | Run the MCP stdio server (`mcp-web` for HTTP/SSE). |
 | `make ingest START_DATE=… END_DATE=…` | Scrape and store sittings (see Makefile for all variables). |
-| `make enrich-all MODEL=… METRICS_URL=http://localhost:9091` | Generate all AI summaries via LM Studio. |
+| `make enrich-all MODEL=… METRICS_URL=http://localhost:9091` | Generate all AI summaries via LM Studio or any OpenAI-compatible provider (`LLM_URL`, `LLM_API_KEY`). |
 | `make metrics-up` / `metrics-down` | Local Prometheus/Pushgateway/Grafana stack. |
 | `make db-pull` / `db-push` | Destructive local↔cloud Postgres sync (`CLOUD_DATABASE_URL` required). |
 
@@ -54,7 +54,7 @@ ODNELAZM_TEST_DATABASE_URL=postgres://odnelazm:odnelazm@localhost:5432/odnelazm 
 - **The Rust version is pinned in `rust-toolchain.toml`** (rustup enforces it locally and auto-installs if missing). CI passes the same exact pin to `dtolnay/rust-toolchain@v1` as a `toolchain:` input (with `components: rustfmt, clippy` — the action's version refs resolve to x.y.0 toolchains without those), and the MCP `Dockerfile` tracks the minor (`FROM rust:<minor>`). Bump the toml, the workflow input, and the Dockerfile minor together, and keep it ≥1.100 for `[lints.cargo]`. `audit.yml` intentionally floats on stable (it only reads `Cargo.lock`).
 - **Edition 2024** across the workspace — let-else and let-chains are used freely; prefer them over nested matches when they read better.
 - Errors: `thiserror` derive enums (`ScraperError`, `IngestError`, …). Library code returns `Result<T, OwnError>`; binaries map errors to `log::error!` + `process::exit(1)`.
-- Pluggable behaviour is expressed as `#[async_trait]` traits implemented by `PostgresStore`/`LmStudioSummarizer` etc.: `DataStore`, `Summarizer`, `Embedder`, `MetricsSink`. Wire them with the `with_*` builder methods on `IngestPipeline` rather than adding constructor flags.
+- Pluggable behaviour is expressed as `#[async_trait]` traits implemented by `PostgresStore`/`ChatCompletionsSummarizer` etc.: `DataStore`, `Summarizer`, `Embedder`, `MetricsSink`. Wire them with the `with_*` builder methods on `IngestPipeline` rather than adding constructor flags.
 - SQL goes through `sqlx` as raw query strings. **Every query sets `.persistent(false)`** — required for compatibility with pooled connection poolers (see commit e447d02); don't drop it.
 - Regexes are module-level `LazyLock<Regex>` statics with a `.expect("invalid … regex")`.
 - Types exposed to MCP derive `schemars::JsonSchema` and `Serialize`/`Deserialize` with `#[serde(rename_all = "snake_case")]` where snake_case output matters.
@@ -93,7 +93,7 @@ Ingestion and enrichment flows are documented in depth in [docs/ingestion.md](do
 - **Conventional commits**: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:` — history is consistently prefixed, and merged PRs append the PR number (`feat: ingest current Hansards from PDFs (#95)`).
 - Work lands through PRs into `main` (squash-merged). Dependabot handles dependency bumps; don't hand-roll them.
 - CI on push/PR to `main` runs `cargo test --no-fail-fast`, `cargo fmt --all -- --check`, `cargo clippy -- -D warnings`. A weekly `cargo audit` opens an issue on critical vulnerabilities.
-- The default LM Studio model in the Makefile is `google/gemma-4-e4b`; CI never needs LM Studio or a database — keep it that way (no tests that require network, LLM, or DB to pass by default).
+- PR checks (`rust-checks.yaml`) must stay hermetic: no network, LLM, or DB to pass. The one intentional exception is `enrich.yml` — a **scheduled cron** (daily 03:00 UTC, plus manual dispatch) that runs enrichment against the prod database through repository secrets `ENRICH_DATABASE_URL` / `ENRICH_LLM_API_KEY` and variables `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL`. It is provider- and URL-agnostic, exits with a notice when unconfigured, and never runs on PRs.
 
 ## Working with the live site
 

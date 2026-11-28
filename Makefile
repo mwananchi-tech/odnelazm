@@ -8,6 +8,13 @@ START_DATE   ?= 2022-09-01
 END_DATE     ?= $(shell date +%Y-%m-%d)
 PARLIAMENT   ?= 13th-parliament
 
+# Optional: point enrich targets at any OpenAI-compatible provider instead of
+# local LM Studio. e.g. make enrich-all LLM_URL=https://openrouter.ai/api/v1 \
+# LLM_API_KEY=sk-... MODEL=qwen/qwen3-coder:free
+LLM_URL     ?=
+LLM_API_KEY ?=
+ENRICH_FLAGS = $(if $(LLM_URL),--llm-url $(LLM_URL),) $(if $(LLM_API_KEY),--api-key $(LLM_API_KEY),)
+
 PIPELINE = ./target/release/odnelazm-pipeline
 
 PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-url $(METRICS_URL),)
@@ -51,37 +58,37 @@ enrich-bill-mentions: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-mentions \
 		--model $(MODEL) \
 		--concurrency $(CONCURRENCY) \
-		--batch $(BATCH)
+		--batch $(BATCH) $(ENRICH_FLAGS)
 
 enrich-bill-journeys: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-journeys \
 		--model $(MODEL) \
 		--concurrency $(CONCURRENCY) \
-		--batch $(BATCH)
+		--batch $(BATCH) $(ENRICH_FLAGS)
 
 enrich-bill-speakers: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-speakers \
 		--model $(MODEL) \
 		--concurrency $(CONCURRENCY) \
-		--batch $(BATCH)
+		--batch $(BATCH) $(ENRICH_FLAGS)
 
 enrich-topics: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich topics \
 		--model $(MODEL) \
 		--concurrency $(CONCURRENCY) \
-		--batch $(BATCH)
+		--batch $(BATCH) $(ENRICH_FLAGS)
 
 enrich-topic-speakers: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich topic-speakers \
 		--model $(MODEL) \
 		--concurrency $(CONCURRENCY) \
-		--batch $(BATCH)
+		--batch $(BATCH) $(ENRICH_FLAGS)
 
 enrich-sittings: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich sittings \
 		--model $(MODEL) \
 		--concurrency $(CONCURRENCY) \
-		--batch $(BATCH)
+		--batch $(BATCH) $(ENRICH_FLAGS)
 
 enrich-all: enrich-bill-mentions enrich-bill-journeys \
             enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings

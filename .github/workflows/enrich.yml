@@ -1,0 +1,87 @@
+name: Scheduled Enrichment
+
+# Runs the enrichment pipeline against the configured database and
+# OpenAI-compatible provider. Fully provider-agnostic: nothing is hardcoded —
+# every endpoint and credential comes from repository configuration:
+#
+#   Secrets (Settings → Secrets and variables → Actions):
+#     ENRICH_DATABASE_URL  e.g. your production PostgreSQL connection string
+#     ENRICH_LLM_API_KEY   provider API key (omit for keyless local servers)
+#   Variables (same page, "Variables" tab):
+#     ENRICH_LLM_BASE_URL  e.g. https://openrouter.ai/api/v1
+#                          or https://opencode.ai/inference/go/openai/v1
+#     ENRICH_LLM_MODEL     e.g. qwen/qwen3-coder:free
+#
+# Until these are configured the workflow exits successfully with a notice,
+# so it is safe to enable before credentials exist.
+#
+# Targets run sequentially and a failure in one does not stop the rest: each
+# target is idempotent (already-summarised items are skipped), so the next
+# scheduled run retries only what is left.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # daily at 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Space-separated enrichment targets to run"
+        required: false
+        default: "bill-mentions bill-journeys bill-speakers topics topic-speakers sittings"
+
+concurrency:
+  group: scheduled-enrichment
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      # Keep in sync with rust-toolchain.toml (single source of truth).
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.100.1"
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build pipeline
+        run: cargo build -p odnelazm-ingest --release
+
+      - name: Run enrichment
+        env:
+          DATABASE_URL: ${{ secrets.ENRICH_DATABASE_URL }}
+          LLM_API_KEY: ${{ secrets.ENRICH_LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.ENRICH_LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.ENRICH_LLM_MODEL }}
+          # Some gateways (e.g. OpenCode Go) route and cache on a stable
+          # session id per client; other providers ignore the header.
+          LLM_SESSION_ID: ses-odnelazm-enrich-${{ github.run_id }}
+        run: |
+          set -u
+          if [ -z "${DATABASE_URL:-}" ] || [ -z "${LLM_BASE_URL:-}" ] || [ -z "${LLM_MODEL:-}" ]; then
+            echo "::notice::ENRICH_* secrets/variables are not configured; skipping enrichment run."
+            exit 0
+          fi
+          TARGETS="${{ inputs.targets || 'bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
+          failed=0
+          for target in $TARGETS; do
+            echo "::group::enrich $target"
+            if ./target/release/odnelazm-pipeline enrich "$target" \
+                --llm-url "$LLM_BASE_URL" \
+                --model "$LLM_MODEL" \
+                --concurrency 2 \
+                --batch 10; then
+              echo "enrich $target: done"
+            else
+              echo "::error::enrich $target failed"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $failed

@@ -4,7 +4,7 @@ use futures::future;
 use odnelazm::HansardScraper;
 use odnelazm_ingest::{
     DataStore, IngestPipeline,
-    enricher::{LmStudioSummarizer, prompts},
+    enricher::{ChatCompletionsSummarizer, prompts},
     metrics::{MetricsSink, NoopSink, prometheus::PrometheusPushSink},
     postgres::PostgresStore,
     summarize::{Summarizer, SummaryContext},
@@ -143,13 +143,18 @@ struct EnrichCmd {
     /// What to summarise
     target: EnrichTarget,
 
-    /// LM Studio base URL
+    /// Chat-completions provider base URL (LM Studio, OpenRouter, OpenAI,
+    /// Groq, OpenCode Go, …). See docs/enrichment.md for endpoint shapes.
     #[arg(long, default_value = "http://127.0.0.1:1234")]
     llm_url: String,
 
-    /// Model identifier as shown in LM Studio
+    /// Model identifier as the provider names it
     #[arg(long, default_value = "google/gemma-4-e4b")]
     model: String,
+
+    /// API key for the provider. Optional: local servers (LM Studio) need none.
+    #[arg(long, env = "LLM_API_KEY")]
+    api_key: Option<String>,
 
     /// Sampling temperature
     #[arg(long, default_value_t = 0.3)]
@@ -623,14 +628,24 @@ async fn main() {
             let pipeline = match &cli.metrics_url {
                 Some(url) => {
                     log::info!("Metrics: pushing to {url}");
-                    let llm = LmStudioSummarizer::new(&cmd.llm_url, &cmd.model, cmd.temperature)
-                        .with_metrics(Arc::new(PrometheusPushSink::new(url, "odnelazm-pipeline")));
+                    let llm = ChatCompletionsSummarizer::new(
+                        &cmd.llm_url,
+                        &cmd.model,
+                        cmd.temperature,
+                        cmd.api_key.as_deref(),
+                    )
+                    .with_metrics(Arc::new(PrometheusPushSink::new(url, "odnelazm-pipeline")));
                     IngestPipeline::new(scraper, store)
                         .with_summarizer(llm)
                         .with_metrics(PrometheusPushSink::new(url, "odnelazm-pipeline"))
                 }
                 None => {
-                    let llm = LmStudioSummarizer::new(&cmd.llm_url, &cmd.model, cmd.temperature);
+                    let llm = ChatCompletionsSummarizer::new(
+                        &cmd.llm_url,
+                        &cmd.model,
+                        cmd.temperature,
+                        cmd.api_key.as_deref(),
+                    );
                     IngestPipeline::new(scraper, store)
                         .with_summarizer(llm)
                         .with_metrics(NoopSink)
