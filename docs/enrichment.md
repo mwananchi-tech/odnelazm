@@ -1,24 +1,52 @@
 # Enrichment
 
-How `odnelazm-pipeline enrich <target>` generates AI summaries for bills, topics, and sittings with a locally running LM Studio model. For command-line flags see the [ingest README](../crates/odnelazm-ingest/README.md#enrich); this document explains what the code actually does.
+How `odnelazm-pipeline enrich <target>` generates AI summaries for bills, topics, and sittings with an OpenAI-compatible LLM provider. For command-line flags see the [ingest README](../crates/odnelazm-ingest/README.md#enrich); this document explains what the code actually does.
 
 Entry points:
 
 - `crates/odnelazm-ingest/src/bin/pipeline.rs` — CLI and the per-target batch loops (`run_bill_mentions`, `run_sittings`, …)
-- `crates/odnelazm-ingest/src/enricher/lm_studio.rs` — `LmStudioSummarizer`, the LM Studio client
+- `crates/odnelazm-ingest/src/enricher/chat_completions.rs` — `ChatCompletionsSummarizer`, the provider-agnostic LLM client
 - `crates/odnelazm-ingest/src/enricher/prompts.rs` — prompt builders and transcript rendering
 - `crates/odnelazm-ingest/src/postgres.rs` — `pending_*` queries and `store_*_summary` writes
 
 ## The summarizer
 
-`Summarizer` (`summarize.rs`) is a one-method async trait — the pipeline is provider-agnostic. The shipped implementation, `LmStudioSummarizer`, talks to LM Studio's native chat endpoint (`POST {llm-url}/api/v1/chat`) with a 600-second timeout and the configured temperature. It handles reasoning models (Qwen3-style) by taking the **last** output item of type `message`, skipping reasoning blocks entirely.
+`Summarizer` (`summarize.rs`) is a one-method async trait — the pipeline is provider-agnostic. The shipped implementation, `ChatCompletionsSummarizer`, speaks the **OpenAI-compatible chat-completions API**, which virtually every provider serves — including local ones:
 
-If LM Studio is not running or no model is loaded, calls fail per-item; the loop logs and continues (see error handling below), so start LM Studio and load the model first:
+| Provider | `--llm-url` | `--api-key` |
+|---|---|---|
+| LM Studio (local) | `http://127.0.0.1:1234` | not needed |
+| OpenRouter | `https://openrouter.ai/api/v1` | OpenRouter key |
+| OpenAI | `https://api.openai.com/v1` | OpenAI key |
+| Groq | `https://api.groq.com/openai/v1` | Groq key |
+| OpenCode Go | `https://opencode.ai/inference/go/openai/v1` | OpenCode key |
 
-```bash
-# LM Studio: load a model and start the server, then verify:
-curl -s http://127.0.0.1:1234/api/v0/models
-```
+The base URL is normalised automatically: a URL ending in `/v1` gets `/chat/completions` appended, anything else gets `/v1/chat/completions`, and a complete endpoint is used as-is. Pass the full `/v1` base for gateways with nonstandard prefixes (like OpenCode Go above).
+
+Details worth knowing:
+
+- A 600-second timeout covers long transcripts on slower providers.
+- The API key is optional (`--api-key` or `LLM_API_KEY`) — local servers need none.
+- If `LLM_SESSION_ID` is set, it is sent as `x-opencode-session`; the OpenCode Go gateway requires a stable session id, other providers ignore the header.
+- Empty or missing assistant content is an error — reasoning models that answer in a separate reasoning field are rejected rather than summarised from their chain of thought.
+- When the provider reports token usage, it is emitted as `llm_input_tokens` / `llm_output_tokens` / `llm_reasoning_tokens` counters and a `llm_tokens_per_second` gauge.
+
+## Scheduled runs (CI)
+
+`.github/workflows/enrich.yml` runs enrichment on a daily cron (03:00 UTC) plus manual `workflow_dispatch`. Nothing is hardcoded: the database and provider come from repository configuration. There are two provider slots:
+
+- **Primary** — secrets `ENRICH_DATABASE_URL` and `ENRICH_LLM_API_KEY`, variables `ENRICH_LLM_BASE_URL` and `ENRICH_LLM_MODEL`. Every target uses it by default.
+- **Secondary (optional)** — secret `ENRICH_SECONDARY_LLM_API_KEY`, variables `ENRICH_SECONDARY_LLM_BASE_URL`, `ENRICH_SECONDARY_LLM_MODEL`, and `ENRICH_SECONDARY_TARGETS` (a space-separated list of targets routed to it). Listed targets fall back to the primary when the secondary is unconfigured.
+
+The two slots enable a **hybrid split entirely through settings** — for example a large-context free primary (Gemini Flash) handling the full-transcript targets while a free OpenRouter model handles the short-prompt ones:
+
+| Setting | Value |
+|---|---|
+| `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-flash` → **bill-mentions, sittings** (full transcripts, 1M context) |
+| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `qwen/qwen3-coder:free` |
+| `ENRICH_SECONDARY_TARGETS` | `topics topic-speakers bill-speakers bill-journeys` |
+
+`topics` also embeds full transcripts, so the secondary model must carry a 1M-token context (`qwen/qwen3-coder:free` does; a 128K free model will overflow on the longest sittings). Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
 
 ## The batch loop
 
@@ -69,19 +97,22 @@ When `--metrics-url` points at a Prometheus pushgateway, the pipeline pushes aft
 |---|---|---|
 | `summaries_written` | counter | Summaries persisted, labelled by `target` and `model` |
 | `summary_failures` | counter | LLM call failures, labelled by `target` |
-| `llm_input_tokens` | counter | Input tokens fed to the model (from LM Studio stats) |
+| `llm_input_tokens` | counter | Input tokens fed to the model (from provider usage stats) |
 | `llm_output_tokens` | counter | Output tokens generated |
 | `llm_reasoning_tokens` | counter | Reasoning/chain-of-thought tokens |
 | `llm_tokens_per_second` | gauge | Throughput of the most recent call |
-| `llm_time_to_first_token_seconds` | gauge | Latency to first token |
 
 Omitting `--metrics-url` disables pushing entirely (a no-op sink is wired in) with no effect on summaries.
 
 ## Running
 
 ```bash
-make enrich-bill-mentions MODEL=qwen/qwen3.5-9b METRICS_URL=http://localhost:9091
+# Local LM Studio (default provider)
 make enrich-all MODEL=google/gemma-4-e4b
+
+# Any OpenAI-compatible provider, via the Makefile passthrough
+make enrich-all LLM_URL=https://openrouter.ai/api/v1 \
+     LLM_API_KEY=sk-or-... MODEL=qwen/qwen3.5-9b METRICS_URL=http://localhost:9091
 ```
 
-`make enrich-*` targets build the release binary first; see the Makefile for the full list. For long-running enrichment keep the monitoring stack up (`make metrics-up`) and watch Grafana at `http://localhost:3001`.
+`make enrich-*` targets build the release binary first; `LLM_URL` and `LLM_API_KEY` route them to any provider (see the table above). For long-running enrichment keep the monitoring stack up (`make metrics-up`) and watch Grafana at `http://localhost:3001`. Scheduled CI runs are described above under "Scheduled runs (CI)".

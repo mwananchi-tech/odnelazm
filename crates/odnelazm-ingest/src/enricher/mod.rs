@@ -1,4 +1,4 @@
-pub mod lm_studio;
+pub mod chat_completions;
 pub mod prompts;
 
-pub use lm_studio::LmStudioSummarizer;
+pub use chat_completions::ChatCompletionsSummarizer;
