@@ -148,7 +148,8 @@ struct EnrichCmd {
     #[arg(long, default_value = "http://127.0.0.1:1234")]
     llm_url: String,
 
-    /// Model identifier as the provider names it
+    /// Model identifier(s) as the provider names them. Comma-separated for
+    /// an automatic fallback order, e.g. "a,b" tries a, then b when a fails
     #[arg(long, default_value = "google/gemma-4-e4b")]
     model: String,
 

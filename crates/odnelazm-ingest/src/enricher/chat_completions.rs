@@ -111,17 +111,82 @@ impl UsageStats {
     }
 }
 
+/// A model fails fast into the next one instead of hanging for the whole
+/// request timeout: this caps how long a stalled generation (e.g. a
+/// demand-queued free-tier pool) may sit without sending any bytes.
+const READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// How long a model that just failed is deprioritised before the chain tries
+/// it again. The chain self-heals in both directions: a spiking model is
+/// skipped, and a recovered model is preferred again once the window passes.
+const MODEL_CHAIN_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// An ordered fallback chain of models, parsed from a comma-separated spec
+/// such as `gemini-3.8-flash,gemini-3-flash-preview`.
+///
+/// The first model is the preference; the rest are fallbacks used when an
+/// earlier model errors or stalls. A model that failed recently is moved to
+/// the back of the attempt order for [`MODEL_CHAIN_COOLDOWN`] so one spiking
+/// model cannot eat the read timeout on every call. If every model is in its
+/// cooldown window they are still attempted in chain order — best effort
+/// beats failing the item outright.
+#[derive(Debug)]
+struct ModelChain {
+    models: Vec<String>,
+    last_failures: Vec<Option<std::time::Instant>>,
+}
+
+impl ModelChain {
+    fn new(spec: &str) -> Self {
+        let mut models: Vec<String> = spec
+            .split(',')
+            .map(str::trim)
+            .filter(|model| !model.is_empty())
+            .map(str::to_owned)
+            .collect();
+        models.dedup();
+        let last_failures = vec![None; models.len()];
+        Self {
+            models,
+            last_failures,
+        }
+    }
+
+    /// Attempt order for one call: models outside their cooldown window first
+    /// (in chain order), then cooled-down models as a last resort.
+    fn attempt_order(&self, now: std::time::Instant) -> Vec<usize> {
+        let (fresh, cooling): (Vec<_>, Vec<_>) = (0..self.models.len()).partition(|&idx| {
+            self.last_failures[idx]
+                .is_none_or(|failed| now.duration_since(failed) >= MODEL_CHAIN_COOLDOWN)
+        });
+        [fresh, cooling].concat()
+    }
+
+    fn model(&self, idx: usize) -> &str {
+        &self.models[idx]
+    }
+
+    fn record_failure(&mut self, idx: usize, now: std::time::Instant) {
+        self.last_failures[idx] = Some(now);
+    }
+
+    fn record_success(&mut self, idx: usize) {
+        self.last_failures[idx] = None;
+    }
+}
+
 /// Summarizer that speaks the OpenAI-compatible chat-completions API.
 ///
-/// Provider-agnostic: the base URL selects the provider, the model string
-/// selects the model, and the API key is optional for local servers such as
-/// LM Studio. When the `LLM_SESSION_ID` environment variable is set, its
-/// value is sent as `x-opencode-session` — the OpenCode Go gateway requires
-/// this header and other providers ignore it.
+/// Provider-agnostic: the base URL selects the provider, the model spec
+/// selects the model (a comma-separated list gives an automatic fallback
+/// order), and the API key is optional for local servers such as LM Studio.
+/// When the `LLM_SESSION_ID` environment variable is set, its value is sent
+/// as `x-opencode-session` — the OpenCode Go gateway requires this header and
+/// other providers ignore it.
 pub struct ChatCompletionsSummarizer {
     client: Client,
     url: String,
-    model: String,
+    chain: std::sync::Mutex<ModelChain>,
     api_key: Option<String>,
     session: Option<String>,
     temperature: Option<f32>,
@@ -133,10 +198,11 @@ impl ChatCompletionsSummarizer {
         Self {
             client: Client::builder()
                 .timeout(std::time::Duration::from_secs(600))
+                .read_timeout(READ_TIMEOUT)
                 .build()
                 .expect("failed to build HTTP client"),
             url: chat_completions_url(base_url),
-            model: model.to_string(),
+            chain: std::sync::Mutex::new(ModelChain::new(model)),
             api_key: api_key.map(str::to_owned),
             session: std::env::var("LLM_SESSION_ID").ok(),
             temperature: Some(temperature),
@@ -149,9 +215,9 @@ impl ChatCompletionsSummarizer {
         self
     }
 
-    fn emit_stats(&self, stats: &UsageStats, elapsed_secs: f64) {
+    fn emit_stats(&self, stats: &UsageStats, elapsed_secs: f64, model: &str) {
         let Some(metrics) = &self.metrics else { return };
-        let labels: &[(&str, &str)] = &[("model", &self.model)];
+        let labels: &[(&str, &str)] = &[("model", model)];
         if let Some(v) = stats.input_tokens {
             metrics.counter("llm_input_tokens", v, labels);
         }
@@ -168,9 +234,9 @@ impl ChatCompletionsSummarizer {
         }
     }
 
-    pub async fn complete(&self, prompt: &str) -> Result<String> {
+    async fn complete_with_model(&self, model: &str, prompt: &str) -> Result<String> {
         let body = ChatCompletionsRequest {
-            model: &self.model,
+            model,
             messages: [Message {
                 role: "user",
                 content: prompt,
@@ -207,10 +273,57 @@ impl ChatCompletionsSummarizer {
             self.emit_stats(
                 &UsageStats::from_usage(usage),
                 started.elapsed().as_secs_f64(),
+                model,
             );
         }
 
         message_content(&response).map(str::to_owned)
+    }
+
+    /// Complete a prompt through the first model in the chain that answers.
+    ///
+    /// Models that fail (network stall, rate limit, empty content) fall
+    /// through to the next candidate; a failing model is deprioritised for
+    /// the cooldown window so repeated calls skip it quickly. When every
+    /// model fails, the first error is returned — the primary model's failure
+    /// is the most representative diagnosis.
+    pub async fn complete(&self, prompt: &str) -> Result<String> {
+        let order = self
+            .chain
+            .lock()
+            .expect("model chain poisoned")
+            .attempt_order(Instant::now());
+        let mut first_error = None;
+        for idx in order {
+            let model = self
+                .chain
+                .lock()
+                .expect("model chain poisoned")
+                .model(idx)
+                .to_owned();
+            match self.complete_with_model(&model, prompt).await {
+                Ok(content) => {
+                    self.chain
+                        .lock()
+                        .expect("model chain poisoned")
+                        .record_success(idx);
+                    return Ok(content);
+                }
+                Err(error) => {
+                    if let Some(metrics) = &self.metrics {
+                        metrics.counter("llm_model_fallbacks", 1, &[("model", &model)]);
+                    }
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                    self.chain
+                        .lock()
+                        .expect("model chain poisoned")
+                        .record_failure(idx, Instant::now());
+                }
+            }
+        }
+        Err(first_error.unwrap_or_else(|| IngestError::Embed("no models configured".into())))
     }
 }
 
@@ -297,5 +410,47 @@ mod tests {
                 reasoning_tokens: None,
             }
         );
+    }
+
+    #[test]
+    fn model_chain_parses_trims_and_dedupes() {
+        let chain = ModelChain::new(
+            " gemini-3.8-flash , gemini-3-flash-preview ,, gemini-3-flash-preview ,",
+        );
+        assert_eq!(chain.models, ["gemini-3.8-flash", "gemini-3-flash-preview"]);
+
+        let single = ModelChain::new("google/gemma-4-e4b");
+        assert_eq!(single.models, ["google/gemma-4-e4b"]);
+
+        assert_eq!(ModelChain::new(" ,, ").models, Vec::<String>::new());
+    }
+
+    #[test]
+    fn model_chain_deprioritises_and_recovers_failed_models() {
+        let mut chain = ModelChain::new("primary,fallback");
+        let t0 = Instant::now();
+
+        // Fresh chain: preference order.
+        assert_eq!(chain.attempt_order(t0), vec![0, 1]);
+
+        // The primary fails: it moves to the back for the cooldown window.
+        chain.record_failure(0, t0);
+        assert_eq!(chain.attempt_order(t0), vec![1, 0]);
+
+        // After the cooldown window the primary is preferred again —
+        // the chain self-heals back to the configured preference.
+        assert_eq!(chain.attempt_order(t0 + MODEL_CHAIN_COOLDOWN), vec![0, 1]);
+
+        // A success clears the cooldown immediately: the model that just
+        // worked becomes the immediate preference, ahead of the cooling one.
+        chain.record_failure(1, t0);
+        chain.record_success(1);
+        assert_eq!(chain.attempt_order(t0), vec![1, 0]);
+
+        // All models cooling down: still attempted (best effort), primary first.
+        chain.record_failure(0, t0);
+        chain.record_failure(1, t0);
+        assert_eq!(chain.attempt_order(t0), vec![0, 1]);
+        assert_eq!(chain.model(1), "fallback");
     }
 }

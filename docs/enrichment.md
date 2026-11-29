@@ -25,11 +25,12 @@ The base URL is normalised automatically: a URL ending in `/v1` gets `/chat/comp
 
 Details worth knowing:
 
-- A 600-second timeout covers long transcripts on slower providers.
+- A 600-second total timeout covers long transcripts on slower providers, and a 300-second read timeout means a stalled generation (e.g. a demand-queued free-tier pool) fails fast into the next model instead of hanging.
+- The model spec accepts a **comma-separated fallback chain**: `gemini-3.8-flash,gemini-3-flash-preview` tries the first model, falls through on error or stall, and deprioritises a failing model for ten minutes so repeated calls skip it. The chain self-heals in both directions — a spiking model is skipped automatically, and a recovered one is preferred again once its cooldown passes. No manual flipping needed.
 - The API key is optional (`--api-key` or `LLM_API_KEY`) — local servers need none.
 - If `LLM_SESSION_ID` is set, it is sent as `x-opencode-session`; the OpenCode Go gateway requires a stable session id, other providers ignore the header.
 - Empty or missing assistant content is an error — reasoning models that answer in a separate reasoning field are rejected rather than summarised from their chain of thought.
-- When the provider reports token usage, it is emitted as `llm_input_tokens` / `llm_output_tokens` / `llm_reasoning_tokens` counters and a `llm_tokens_per_second` gauge.
+- When the provider reports token usage, it is emitted as `llm_input_tokens` / `llm_output_tokens` / `llm_reasoning_tokens` counters and a `llm_tokens_per_second` gauge, labelled by the model that actually handled the call; `llm_model_fallbacks` counts each failure that fell through to the next model.
 
 ## Scheduled runs (CI)
 
@@ -42,8 +43,8 @@ The two slots enable a **hybrid split entirely through settings** — for exampl
 
 | Setting | Value |
 |---|---|
-| `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-3-flash-preview` → **bill-mentions, sittings** (full transcripts, 1M context) |
-| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `nvidia/nemotron-3.5-lightning:free` |
+| `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-3.8-flash,gemini-3-flash-preview` → **bill-mentions, sittings** (full transcripts, 1M context; the chain auto-falls-back when a pool is demand-queued) |
+| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3.5-super-vl:free` |
 | `ENRICH_SECONDARY_TARGETS` | `topics topic-speakers bill-speakers bill-journeys` |
 
 `topics` also embeds full transcripts, so the secondary model must carry a 1M-token context (`nvidia/nemotron-3.5-lightning:free` does; a 128K free model will overflow on the longest sittings). OpenRouter's free-model slugs rotate over time — when the pick stops resolving, choose another 1M-context free model from https://openrouter.ai/models and update the variable. Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
@@ -100,6 +101,7 @@ When `--metrics-url` points at a Prometheus pushgateway, the pipeline pushes aft
 | `llm_input_tokens` | counter | Input tokens fed to the model (from provider usage stats) |
 | `llm_output_tokens` | counter | Output tokens generated |
 | `llm_reasoning_tokens` | counter | Reasoning/chain-of-thought tokens |
+| `llm_model_fallbacks` | counter | Failures that fell through to the next model in the chain, labelled by the failed model |
 | `llm_tokens_per_second` | gauge | Throughput of the most recent call |
 
 Omitting `--metrics-url` disables pushing entirely (a no-op sink is wired in) with no effect on summaries.
