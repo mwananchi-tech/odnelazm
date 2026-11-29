@@ -540,4 +540,149 @@ mod tests {
         assert_eq!(chain.attempt_order(t0), vec![0, 1]);
         assert_eq!(chain.model(1), "fallback");
     }
+
+    // ── Wire-level fallback test ─────────────────────────────────────────
+    //
+    // A minimal offline chat-completions server: the first request it ever
+    // receives fails with a 500; every later request succeeds with content
+    // naming the model that was asked for. That pins both halves of the
+    // chaining behaviour — the fall-through on a real HTTP failure, and the
+    // cooldown keeping the failed model out of the next call's path.
+
+    #[derive(Default)]
+    struct RecordingSink {
+        counters: std::sync::Mutex<Vec<(String, u64, String)>>,
+    }
+
+    #[async_trait]
+    impl MetricsSink for RecordingSink {
+        fn counter(&self, name: &str, value: u64, labels: &[(&str, &str)]) {
+            let model = labels
+                .iter()
+                .find(|(key, _)| *key == "model")
+                .map(|(_, value)| (*value).to_owned())
+                .unwrap_or_default();
+            self.counters
+                .lock()
+                .unwrap()
+                .push((name.to_owned(), value, model));
+        }
+
+        fn gauge(&self, _: &str, _: f64, _: &[(&str, &str)]) {}
+
+        async fn flush(&self) {}
+    }
+
+    async fn read_request_body(socket: &mut tokio::net::TcpStream) -> Option<String> {
+        use tokio::io::AsyncReadExt;
+        let mut raw = Vec::new();
+        let mut chunk = [0u8; 4096];
+        let header_end = loop {
+            let n = socket.read(&mut chunk).await.ok()?;
+            if n == 0 {
+                return None;
+            }
+            raw.extend_from_slice(&chunk[..n]);
+            if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                break pos + 4;
+            }
+        };
+        let headers = String::from_utf8_lossy(&raw[..header_end]).to_ascii_lowercase();
+        let content_length: usize = headers
+            .lines()
+            .find_map(|line| line.strip_prefix("content-length:"))
+            .and_then(|value| value.trim().parse().ok())
+            .unwrap_or(0);
+        while raw.len() < header_end + content_length {
+            let n = socket.read(&mut chunk).await.ok()?;
+            if n == 0 {
+                break;
+            }
+            raw.extend_from_slice(&chunk[..n]);
+        }
+        Some(String::from_utf8_lossy(&raw[header_end..]).into_owned())
+    }
+
+    fn requested_model(body: &str) -> String {
+        let key = "\"model\":\"";
+        let start = body.find(key).expect("model in request body") + key.len();
+        let end = start + body[start..].find('"').expect("closing quote");
+        body[start..end].to_owned()
+    }
+
+    async fn spawn_mock_chat_server() -> std::net::SocketAddr {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use tokio::io::AsyncWriteExt;
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let first_request = std::sync::Arc::new(AtomicBool::new(true));
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    break;
+                };
+                let first_request = first_request.clone();
+                tokio::spawn(async move {
+                    while let Some(body) = read_request_body(&mut socket).await {
+                        let is_first = first_request.swap(false, Ordering::SeqCst);
+                        let (status, body_out) = if is_first {
+                            (
+                                "500 Internal Server Error",
+                                r#"{"error":{"message":"boom"}}"#.to_owned(),
+                            )
+                        } else {
+                            (
+                                "200 OK",
+                                format!(
+                                    r#"{{"choices":[{{"message":{{"content":"answered by {}"}}}}],"usage":{{"prompt_tokens":10,"completion_tokens":5}}}}"#,
+                                    requested_model(&body)
+                                ),
+                            )
+                        };
+                        let response = format!(
+                            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n{body_out}",
+                            body_out.len()
+                        );
+                        let _ = socket.write_all(response.as_bytes()).await;
+                    }
+                });
+            }
+        });
+        addr
+    }
+
+    #[tokio::test]
+    async fn a_failing_model_falls_through_and_is_cooldown_skipped() {
+        let addr = spawn_mock_chat_server().await;
+        let sink = std::sync::Arc::new(RecordingSink::default());
+        let summarizer =
+            ChatCompletionsSummarizer::new(&format!("http://{addr}"), "broken,healthy", 0.3, None)
+                .with_metrics(sink.clone());
+
+        // Call 1: "broken" gets a 500 and falls through to "healthy".
+        assert_eq!(
+            summarizer.complete("prompt").await.unwrap(),
+            "answered by healthy"
+        );
+
+        // The failure was recorded against the model that failed.
+        let counters = sink.counters.lock().unwrap();
+        assert!(
+            counters
+                .iter()
+                .any(|(name, _, model)| name == "llm_model_fallbacks" && *model == "broken"),
+            "expected an llm_model_fallbacks counter for the broken model, got {counters:?}"
+        );
+
+        // Call 2: "broken" is inside its cooldown window, so the attempt
+        // order puts "healthy" first — the mock labels the answer with the
+        // model that asked, so a broken cooldown would read "answered by
+        // broken" here.
+        drop(counters);
+        assert_eq!(
+            summarizer.complete("prompt").await.unwrap(),
+            "answered by healthy"
+        );
+    }
 }
