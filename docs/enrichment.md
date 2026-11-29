@@ -42,11 +42,11 @@ The two slots enable a **hybrid split entirely through settings** — for exampl
 
 | Setting | Value |
 |---|---|
-| `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-flash` → **bill-mentions, sittings** (full transcripts, 1M context) |
-| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `qwen/qwen3-coder:free` |
+| `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-3-flash-preview` → **bill-mentions, sittings** (full transcripts, 1M context) |
+| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `nvidia/nemotron-3.5-lightning:free` |
 | `ENRICH_SECONDARY_TARGETS` | `topics topic-speakers bill-speakers bill-journeys` |
 
-`topics` also embeds full transcripts, so the secondary model must carry a 1M-token context (`qwen/qwen3-coder:free` does; a 128K free model will overflow on the longest sittings). Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
+`topics` also embeds full transcripts, so the secondary model must carry a 1M-token context (`nvidia/nemotron-3.5-lightning:free` does; a 128K free model will overflow on the longest sittings). OpenRouter's free-model slugs rotate over time — when the pick stops resolving, choose another 1M-context free model from https://openrouter.ai/models and update the variable. Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
 
 ## The batch loop
 

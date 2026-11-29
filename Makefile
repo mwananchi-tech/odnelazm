@@ -17,6 +17,12 @@ ENRICH_FLAGS = $(if $(LLM_URL),--llm-url $(LLM_URL),) $(if $(LLM_API_KEY),--api-
 
 PIPELINE = ./target/release/odnelazm-pipeline
 
+# Local configuration: a gitignored .env at the repo root is loaded
+# automatically (DATABASE_URL, LLM_URL, LLM_API_KEY, MODEL). Never commit it.
+-include .env
+export DATABASE_URL
+export LLM_API_KEY
+
 PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-url $(METRICS_URL),)
 
 .PHONY: build check fmt ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
