@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use chrono::{NaiveDate, Timelike};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use futures::future;
 use odnelazm::HansardScraper;
@@ -235,6 +235,7 @@ impl EnrichCmd {
                 self.run_topic_speakers(store, summarizer, metrics).await
             }
             EnrichTarget::Sittings => self.run_sittings(store, summarizer, metrics).await,
+            EnrichTarget::Youtube => self.run_youtube(store, metrics).await,
         }
     }
 
@@ -534,6 +535,161 @@ impl EnrichCmd {
         log::info!("topic-speakers complete: {total} summaries written");
     }
 
+    /// Link sittings to their archived Parliament live streams on YouTube
+    /// and store the streams' auto-generated transcripts. No LLM involved.
+    async fn run_youtube(&self, store: &PostgresStore, metrics: &dyn MetricsSink) {
+        use odnelazm_ingest::youtube;
+
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(60))
+            .build()
+            .unwrap_or_else(|e| {
+                log::error!("youtube: failed to build HTTP client: {e}");
+                process::exit(1);
+            });
+
+        log::info!("youtube: scraping the parliament channel's archived streams");
+        let streams = match youtube::stream::scrape_channel(&client).await {
+            Ok(streams) => streams,
+            Err(error) => {
+                log::error!("youtube: channel scrape failed: {error}");
+                metrics.counter("youtube_failures", 1, &[("stage", "channel_scrape")]);
+                return;
+            }
+        };
+        let index = youtube::matcher::index_streams(&streams);
+        log::info!(
+            "youtube: {} archived streams scraped, {} matched to sitting keys",
+            streams.len(),
+            index.len()
+        );
+
+        // Single pass, most recent first. The channel page only carries
+        // recent streams, so older sittings stay pending forever; looping
+        // until the pending list empties would never terminate.
+        const PENDING_CAP: u32 = 500;
+        let pending = store
+            .pending_sittings_without_youtube(PENDING_CAP)
+            .await
+            .inspect_err(|e| log::error!("{e}"))
+            .unwrap_or_default();
+
+        let mut linked = 0u64;
+        let mut transcripts = 0u64;
+        let mut no_match = 0u64;
+        let mut unverified = 0u64;
+        let mut failed = 0u64;
+        for sitting in &pending {
+            let Some(key) = youtube::matcher::SittingKey::from_row(
+                &sitting.house,
+                sitting.date,
+                &sitting.session_type,
+            ) else {
+                no_match += 1;
+                continue;
+            };
+            let Some(stream) = index.get(&key) else {
+                no_match += 1;
+                continue;
+            };
+            // Deterministic gate: the title match only proposed this
+            // candidate — store the link only if the stream's exact live
+            // start timestamp agrees with the sitting's date and
+            // morning/afternoon session (East Africa Time, UTC+3).
+            let Some(start) = youtube::watch::live_broadcast_start(&client, &stream.video_id)
+                .await
+                .inspect_err(|e| {
+                    failed += 1;
+                    log::warn!("youtube: watch page failed for {}: {e}", stream.video_id);
+                })
+                .ok()
+                .flatten()
+            else {
+                unverified += 1;
+                continue;
+            };
+            let eat = start.with_timezone(&chrono::Utc) + chrono::Duration::hours(3);
+            let started_session = if eat.hour() < 12 {
+                "Morning Sitting"
+            } else {
+                "Afternoon Sitting"
+            };
+            if eat.date_naive() != key.date || started_session != key.session_type {
+                log::warn!(
+                    "youtube: skipping {} {} — title matched but the stream started {} EAT ({})",
+                    key.date,
+                    key.session_type,
+                    eat.format("%Y-%m-%d %H:%M"),
+                    stream.watch_url()
+                );
+                unverified += 1;
+                continue;
+            }
+            log::info!(
+                "youtube: {} {} {} → {}",
+                key.date,
+                key.house,
+                key.session_type,
+                stream.watch_url()
+            );
+            let segments = match youtube::transcript::fetch_transcript(&stream.watch_url()).await {
+                Ok(segments) => {
+                    if segments.is_some() {
+                        transcripts += 1;
+                    }
+                    segments
+                }
+                Err(error) => {
+                    metrics.counter("youtube_failures", 1, &[("stage", "transcript")]);
+                    log::warn!(
+                        "youtube: transcript failed for {}: {error}",
+                        stream.video_id
+                    );
+                    failed += 1;
+                    None
+                }
+            };
+            // The reading text is derived from the canonical segments; both
+            // land in the same store transaction.
+            let transcript_text = segments
+                .as_ref()
+                .map(|segments| youtube::transcript::segments_text(segments));
+            if let Err(error) = store
+                .store_sitting_youtube(
+                    sitting.sitting_id,
+                    &stream.watch_url(),
+                    transcript_text.as_deref(),
+                    segments.as_deref().unwrap_or_default(),
+                )
+                .await
+            {
+                metrics.counter("youtube_failures", 1, &[("stage", "store")]);
+                log::error!(
+                    "youtube: store failed for sitting {}: {error}",
+                    sitting.sitting_id
+                );
+                failed += 1;
+                continue;
+            }
+            linked += 1;
+        }
+        metrics.counter("youtube_streams_linked", linked, &[("target", "youtube")]);
+        metrics.counter(
+            "youtube_transcripts_fetched",
+            transcripts,
+            &[("target", "youtube")],
+        );
+        metrics.counter("youtube_no_match", no_match, &[("target", "youtube")]);
+        metrics.counter("youtube_unverified", unverified, &[("target", "youtube")]);
+        metrics.counter("youtube_failures", failed, &[("target", "youtube")]);
+        metrics.flush().await;
+        log::info!(
+            "youtube: {linked} linked, {transcripts} transcripts, {no_match} without a stream, \
+             {unverified} unverified, {failed} failed, {} pending scanned",
+            pending.len()
+        );
+    }
+
     async fn run_sittings(
         &self,
         store: &PostgresStore,
@@ -602,6 +758,7 @@ enum EnrichTarget {
     Topics,
     TopicSpeakers,
     Sittings,
+    Youtube,
 }
 
 impl Display for EnrichTarget {
@@ -613,6 +770,7 @@ impl Display for EnrichTarget {
             Self::Topics => write!(f, "topics"),
             Self::TopicSpeakers => write!(f, "topic-speakers"),
             Self::Sittings => write!(f, "sittings"),
+            Self::Youtube => write!(f, "youtube"),
         }
     }
 }

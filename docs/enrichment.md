@@ -87,10 +87,17 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `topics` | One topic's appearance: all contributions across speakers | Full sitting transcript + the topic's section | `topics.summary` |
 | `topic-speakers` | One speaker's contributions to a topic | `SummaryContext` + that speaker's concatenated contributions | `topic_speakers.summary` |
 | `sittings` | Full structured summary of a sitting | Full transcript + existing non-AI summary for reference | `sittings.generated_summary` |
+| `youtube` | **No LLM.** Links each sitting to its archived Parliament live stream and stores the stream's auto-generated transcript | — | `sittings.youtube_url`, `sittings.youtube_transcript` |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
 `transcript_to_text` renders a sitting's stored `raw_json` (camelCase keys) into `[Speaker]: content` lines under `##` section / `###` subsection headings; appearance-level prompts ship the whole transcript and tell the model to focus on one section.
+
+## The youtube target (no LLM)
+
+`youtube` is enrichment without a model: it scrapes the Parliament of Kenya channel's archived streams (the same no-API-key HTML + `ytInitialData` approach bunge-bits' `stream_pulse` used), matches stream titles to sittings by house, date, and morning/afternoon marker — with weekday-vs-date validation and longest-stream-wins deduplication for the channel's duplicate camera feeds — and then fetches each stream's auto-generated captions from the watch page. The link always lands; a missing transcript leaves the sitting pending for the next run to retry.
+
+Its pending semantics differ from the LLM targets: the channel page only carries recent streams, so sittings older than that window stay pending forever — the pass is a **single scan of the most recent 500 pending sittings**, not the loop-until-empty batch shape, and "no matching stream" is a counted outcome (`youtube_no_match`), not a failure. Fail-closed still applies: transcript and store failures are counted, and a sitting linked without a transcript is retried next run.
 
 ## Metrics
 

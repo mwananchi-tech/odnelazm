@@ -87,7 +87,17 @@ fn parse_date_from_title(title: &str) -> Result<(NaiveDate, String, String), Par
         .map_err(|_| ParseError::DateParse(format!("Invalid year: {}", &caps[4])))?;
     let session_type = caps
         .get(5)
-        .map(|session| normalize_whitespace(session.as_str()))
+        .map(|session| {
+            // The redesigned listings append a source label ("Afternoon
+            // Sitting · Mzalendo"); keep only the session itself.
+            session
+                .as_str()
+                .split('·')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_owned()
+        })
         .unwrap_or_default();
 
     let date = NaiveDate::from_ymd_opt(year, month, day).ok_or_else(|| {
@@ -1229,5 +1239,13 @@ mod tests {
             assert_eq!(dow.to_lowercase(), weekday.to_lowercase());
             assert_eq!(sess, session);
         }
+    }
+
+    #[test]
+    fn listing_title_source_label_is_stripped_from_session_type() {
+        let (_, _, session) =
+            parse_date_from_title("Thursday, 26th November, 2026 - Afternoon Sitting · Mzalendo")
+                .unwrap();
+        assert_eq!(session, "Afternoon Sitting");
     }
 }
