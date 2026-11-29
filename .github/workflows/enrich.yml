@@ -8,14 +8,19 @@ name: Scheduled Enrichment
 #     ENRICH_DATABASE_URL  e.g. your production PostgreSQL connection string
 #     ENRICH_LLM_API_KEY   primary provider API key (omit for keyless local servers)
 #     ENRICH_SECONDARY_LLM_API_KEY  optional: secondary provider key
+#     ENRICH_FALLBACK_LLM_API_KEY  optional: last-resort provider key
 #   Variables (same page, "Variables" tab):
 #     ENRICH_LLM_BASE_URL   primary provider, e.g. https://openrouter.ai/api/v1
-#     ENRICH_LLM_MODEL      primary model
+#     ENRICH_LLM_MODEL      primary model(s), comma-separated fallback order
 #     ENRICH_SECONDARY_LLM_BASE_URL  optional: secondary provider base URL
-#     ENRICH_SECONDARY_LLM_MODEL      optional: secondary model
+#     ENRICH_SECONDARY_LLM_MODEL      optional: secondary model(s)
 #     ENRICH_SECONDARY_TARGETS       optional: space-separated targets routed
 #                                   to the secondary provider; all other targets
 #                                   use the primary
+#     ENRICH_FALLBACK_LLM_BASE_URL   optional: last-resort provider (e.g. a
+#                                   metered OpenCode Go key) tried only when a
+#                                   target's own provider chain fails entirely
+#     ENRICH_FALLBACK_LLM_MODEL      optional: last-resort model(s)
 #
 # This supports a hybrid split entirely through settings, e.g. a large-context
 # primary (Gemini Flash via Google AI Studio) for the full-transcript targets
@@ -84,6 +89,10 @@ jobs:
           SECONDARY_BASE_URL: ${{ vars.ENRICH_SECONDARY_LLM_BASE_URL }}
           SECONDARY_MODEL: ${{ vars.ENRICH_SECONDARY_LLM_MODEL }}
           SECONDARY_TARGETS: ${{ vars.ENRICH_SECONDARY_TARGETS }}
+          # Optional last-resort provider, tried after a target's own chain.
+          FALLBACK_API_KEY: ${{ secrets.ENRICH_FALLBACK_LLM_API_KEY }}
+          FALLBACK_URL: ${{ vars.ENRICH_FALLBACK_LLM_BASE_URL }}
+          FALLBACK_MODEL: ${{ vars.ENRICH_FALLBACK_LLM_MODEL }}
           # Some gateways (e.g. OpenCode Go) route and cache on a stable
           # session id per client; other providers ignore the header.
           LLM_SESSION_ID: ses-odnelazm-enrich-${{ github.run_id }}
@@ -112,6 +121,16 @@ jobs:
             args=(enrich "$target" --llm-url "$url" --model "$model" --concurrency 2 --batch 10)
             if [ -n "$key" ]; then
               args+=(--api-key "$key")
+            fi
+            # Last resort: when fully configured, every target falls through
+            # to this provider after its own chain fails entirely.
+            if [ -n "${FALLBACK_URL:-}" ] && [ -n "${FALLBACK_MODEL:-}" ]; then
+              args+=(--fallback-llm-url "$FALLBACK_URL" --fallback-model "$FALLBACK_MODEL")
+              if [ -n "${FALLBACK_API_KEY:-}" ]; then
+                args+=(--fallback-api-key "$FALLBACK_API_KEY")
+              fi
+            elif [ -n "${FALLBACK_URL:-}" ] || [ -n "${FALLBACK_MODEL:-}" ]; then
+              echo "::warning::ENRICH_FALLBACK_LLM_BASE_URL and ENRICH_FALLBACK_LLM_MODEL must be set together; fallback disabled."
             fi
             if ./target/release/odnelazm-pipeline "${args[@]}"; then
               echo "enrich $target: done"

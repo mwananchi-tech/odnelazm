@@ -27,6 +27,7 @@ Details worth knowing:
 
 - A 600-second total timeout covers long transcripts on slower providers, and a 300-second read timeout means a stalled generation (e.g. a demand-queued free-tier pool) fails fast into the next model instead of hanging.
 - The model spec accepts a **comma-separated fallback chain**: `gemini-3.8-flash,gemini-3-flash-preview` tries the first model, falls through on error or stall, and deprioritises a failing model for ten minutes so repeated calls skip it. The chain self-heals in both directions — a spiking model is skipped automatically, and a recovered one is preferred again once its cooldown passes. No manual flipping needed.
+- A **last-resort provider** (`--fallback-llm-url` / `--fallback-model` / `--fallback-api-key`, or `LLM_FALLBACK_*`) is tried only after the primary provider's whole chain fails — the slot for a metered key (e.g. an OpenCode Go subscription) that should stay untouched while the free providers answer. A partial fallback configuration is warned about and ignored.
 - The API key is optional (`--api-key` or `LLM_API_KEY`) — local servers need none.
 - If `LLM_SESSION_ID` is set, it is sent as `x-opencode-session`; the OpenCode Go gateway requires a stable session id, other providers ignore the header.
 - Empty or missing assistant content is an error — reasoning models that answer in a separate reasoning field are rejected rather than summarised from their chain of thought.
@@ -38,6 +39,7 @@ Details worth knowing:
 
 - **Primary** — secrets `ENRICH_DATABASE_URL` and `ENRICH_LLM_API_KEY`, variables `ENRICH_LLM_BASE_URL` and `ENRICH_LLM_MODEL`. Every target uses it by default.
 - **Secondary (optional)** — secret `ENRICH_SECONDARY_LLM_API_KEY`, variables `ENRICH_SECONDARY_LLM_BASE_URL`, `ENRICH_SECONDARY_LLM_MODEL`, and `ENRICH_SECONDARY_TARGETS` (a space-separated list of targets routed to it). Listed targets fall back to the primary when the secondary is unconfigured.
+- **Last resort (optional)** — secret `ENRICH_FALLBACK_LLM_API_KEY`, variables `ENRICH_FALLBACK_LLM_BASE_URL` and `ENRICH_FALLBACK_LLM_MODEL`. Every target falls through to this provider only after its own chain fails entirely — the right home for a metered OpenCode Go key that should stay untouched while free providers answer.
 
 The two slots enable a **hybrid split entirely through settings** — for example a large-context free primary (Gemini Flash) handling the full-transcript targets while a free OpenRouter model handles the short-prompt ones:
 

@@ -317,6 +317,9 @@ odnelazm-pipeline enrich <TARGET> [OPTIONS]
 | `--llm-url`     | Provider base URL (see docs/enrichment.md) | `http://127.0.0.1:1234`  |
 | `--model`       | Model identifier(s) as the provider names them. Comma-separated for an automatic fallback order | `google/gemma-4-e4b`    |
 | `--api-key`     | Provider API key (env: `LLM_API_KEY`)      |                         |
+| `--fallback-llm-url`  | Last-resort provider base URL (env: `LLM_FALLBACK_URL`) |        |
+| `--fallback-model`   | Last-resort model(s) (env: `LLM_FALLBACK_MODEL`)        |        |
+| `--fallback-api-key` | Last-resort API key (env: `LLM_FALLBACK_API_KEY`)       |        |
 | `--temperature` | Sampling temperature                        | `0.3`                   |
 | `--batch`       | Number of items to fetch per database query | `10`                    |
 | `--concurrency` | Number of concurrent LLM requests           | `4`                     |

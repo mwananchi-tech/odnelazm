@@ -157,6 +157,20 @@ struct EnrichCmd {
     #[arg(long, env = "LLM_API_KEY")]
     api_key: Option<String>,
 
+    /// Last-resort provider base URL, tried only after the primary provider's
+    /// whole model chain fails. Requires --fallback-model; the key is only
+    /// needed for endpoints that demand one.
+    #[arg(long, env = "LLM_FALLBACK_URL")]
+    fallback_llm_url: Option<String>,
+
+    /// Model identifier(s) for the fallback provider
+    #[arg(long, env = "LLM_FALLBACK_MODEL")]
+    fallback_model: Option<String>,
+
+    /// API key for the fallback provider (env: LLM_FALLBACK_API_KEY)
+    #[arg(long, env = "LLM_FALLBACK_API_KEY")]
+    fallback_api_key: Option<String>,
+
     /// Sampling temperature
     #[arg(long, default_value_t = 0.3)]
     temperature: f32,
@@ -171,6 +185,30 @@ struct EnrichCmd {
 }
 
 impl EnrichCmd {
+    /// Build the summarizer: the primary provider, plus the fallback provider
+    /// when it is fully configured. A partial fallback configuration is
+    /// warned about and ignored rather than silently misrouting.
+    fn summarizer(&self) -> ChatCompletionsSummarizer {
+        let mut summarizer = ChatCompletionsSummarizer::new(
+            &self.llm_url,
+            &self.model,
+            self.temperature,
+            self.api_key.as_deref(),
+        );
+        match (&self.fallback_llm_url, &self.fallback_model) {
+            (Some(url), Some(model)) => {
+                summarizer =
+                    summarizer.with_fallback_provider(url, model, self.fallback_api_key.as_deref());
+            }
+            (None, None) => {}
+            _ => log::warn!(
+                "ignoring partial fallback configuration: --fallback-llm-url and \
+                 --fallback-model must be set together"
+            ),
+        }
+        summarizer
+    }
+
     async fn run(&self, pipeline: &IngestPipeline<PostgresStore>) {
         let store = pipeline.store();
         let summarizer = pipeline.summarizer.as_deref().unwrap_or_else(|| {
@@ -629,24 +667,15 @@ async fn main() {
             let pipeline = match &cli.metrics_url {
                 Some(url) => {
                     log::info!("Metrics: pushing to {url}");
-                    let llm = ChatCompletionsSummarizer::new(
-                        &cmd.llm_url,
-                        &cmd.model,
-                        cmd.temperature,
-                        cmd.api_key.as_deref(),
-                    )
-                    .with_metrics(Arc::new(PrometheusPushSink::new(url, "odnelazm-pipeline")));
+                    let llm = cmd
+                        .summarizer()
+                        .with_metrics(Arc::new(PrometheusPushSink::new(url, "odnelazm-pipeline")));
                     IngestPipeline::new(scraper, store)
                         .with_summarizer(llm)
                         .with_metrics(PrometheusPushSink::new(url, "odnelazm-pipeline"))
                 }
                 None => {
-                    let llm = ChatCompletionsSummarizer::new(
-                        &cmd.llm_url,
-                        &cmd.model,
-                        cmd.temperature,
-                        cmd.api_key.as_deref(),
-                    );
+                    let llm = cmd.summarizer();
                     IngestPipeline::new(scraper, store)
                         .with_summarizer(llm)
                         .with_metrics(NoopSink)

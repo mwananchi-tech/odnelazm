@@ -175,19 +175,56 @@ impl ModelChain {
     }
 }
 
+/// One provider endpoint with its own model fallback chain.
+#[derive(Debug)]
+struct EndpointChain {
+    url: String,
+    api_key: Option<String>,
+    chain: ModelChain,
+}
+
+impl EndpointChain {
+    fn new(base_url: &str, model: &str, api_key: Option<&str>) -> Self {
+        Self {
+            url: chat_completions_url(base_url),
+            api_key: api_key.map(str::to_owned),
+            chain: ModelChain::new(model),
+        }
+    }
+}
+
+/// Attempt plan across provider endpoints: each endpoint's cooldown-aware
+/// model order, primary endpoint first. Every model of an earlier endpoint
+/// outranks the next endpoint, so a fallback provider is only consulted
+/// after the previous provider's whole chain — including cooled-down
+/// retries — has failed: a last resort stays last.
+fn attempt_plan(endpoints: &[EndpointChain], now: std::time::Instant) -> Vec<(usize, usize)> {
+    endpoints
+        .iter()
+        .enumerate()
+        .flat_map(|(endpoint_idx, endpoint)| {
+            endpoint
+                .chain
+                .attempt_order(now)
+                .into_iter()
+                .map(move |model_idx| (endpoint_idx, model_idx))
+        })
+        .collect()
+}
+
 /// Summarizer that speaks the OpenAI-compatible chat-completions API.
 ///
 /// Provider-agnostic: the base URL selects the provider, the model spec
 /// selects the model (a comma-separated list gives an automatic fallback
 /// order), and the API key is optional for local servers such as LM Studio.
+/// An optional fallback provider — a different base URL with its own model
+/// chain — is the last resort when the primary provider's whole chain fails.
 /// When the `LLM_SESSION_ID` environment variable is set, its value is sent
 /// as `x-opencode-session` — the OpenCode Go gateway requires this header and
 /// other providers ignore it.
 pub struct ChatCompletionsSummarizer {
     client: Client,
-    url: String,
-    chain: std::sync::Mutex<ModelChain>,
-    api_key: Option<String>,
+    endpoints: std::sync::Mutex<Vec<EndpointChain>>,
     session: Option<String>,
     temperature: Option<f32>,
     metrics: Option<std::sync::Arc<dyn MetricsSink>>,
@@ -201,13 +238,28 @@ impl ChatCompletionsSummarizer {
                 .read_timeout(READ_TIMEOUT)
                 .build()
                 .expect("failed to build HTTP client"),
-            url: chat_completions_url(base_url),
-            chain: std::sync::Mutex::new(ModelChain::new(model)),
-            api_key: api_key.map(str::to_owned),
+            endpoints: std::sync::Mutex::new(vec![EndpointChain::new(base_url, model, api_key)]),
             session: std::env::var("LLM_SESSION_ID").ok(),
             temperature: Some(temperature),
             metrics: None,
         }
+    }
+
+    /// Add a last-resort provider, tried only after the primary provider's
+    /// whole model chain has failed. Use it for a paid or metered endpoint
+    /// (e.g. an OpenCode Go key) that should stay untouched while free
+    /// providers answer.
+    pub fn with_fallback_provider(
+        self,
+        base_url: &str,
+        model: &str,
+        api_key: Option<&str>,
+    ) -> Self {
+        self.endpoints
+            .lock()
+            .expect("endpoint chains poisoned")
+            .push(EndpointChain::new(base_url, model, api_key));
+        self
     }
 
     pub fn with_metrics(mut self, sink: std::sync::Arc<dyn MetricsSink>) -> Self {
@@ -234,7 +286,13 @@ impl ChatCompletionsSummarizer {
         }
     }
 
-    async fn complete_with_model(&self, model: &str, prompt: &str) -> Result<String> {
+    async fn complete_with_model(
+        &self,
+        url: &str,
+        api_key: Option<&str>,
+        model: &str,
+        prompt: &str,
+    ) -> Result<String> {
         let body = ChatCompletionsRequest {
             model,
             messages: [Message {
@@ -245,13 +303,13 @@ impl ChatCompletionsSummarizer {
         };
         let mut request = self
             .client
-            .post(&self.url)
+            .post(url)
             .header(
                 "User-Agent",
                 "odnelazm-pipeline (https://github.com/mwananchi-tech/odnelazm)",
             )
             .json(&body);
-        if let Some(key) = &self.api_key {
+        if let Some(key) = api_key {
             request = request.bearer_auth(key);
         }
         if let Some(session) = &self.session {
@@ -280,33 +338,39 @@ impl ChatCompletionsSummarizer {
         message_content(&response).map(str::to_owned)
     }
 
-    /// Complete a prompt through the first model in the chain that answers.
+    /// Complete a prompt through the first model that answers, across every
+    /// provider endpoint in order.
     ///
     /// Models that fail (network stall, rate limit, empty content) fall
-    /// through to the next candidate; a failing model is deprioritised for
-    /// the cooldown window so repeated calls skip it quickly. When every
-    /// model fails, the first error is returned — the primary model's failure
-    /// is the most representative diagnosis.
+    /// through to the next candidate — first within a provider's chain, then
+    /// on to the fallback provider — and a failing model is deprioritised for
+    /// the cooldown window so repeated calls skip it quickly. When everything
+    /// fails, the first error is returned — the primary model's failure is
+    /// the most representative diagnosis.
     pub async fn complete(&self, prompt: &str) -> Result<String> {
-        let order = self
-            .chain
-            .lock()
-            .expect("model chain poisoned")
-            .attempt_order(Instant::now());
+        let plan = attempt_plan(
+            &self.endpoints.lock().expect("endpoint chains poisoned"),
+            Instant::now(),
+        );
         let mut first_error = None;
-        for idx in order {
-            let model = self
-                .chain
-                .lock()
-                .expect("model chain poisoned")
-                .model(idx)
-                .to_owned();
-            match self.complete_with_model(&model, prompt).await {
+        for (endpoint_idx, model_idx) in plan {
+            let (url, api_key, model) = {
+                let endpoints = self.endpoints.lock().expect("endpoint chains poisoned");
+                let endpoint = &endpoints[endpoint_idx];
+                (
+                    endpoint.url.clone(),
+                    endpoint.api_key.clone(),
+                    endpoint.chain.model(model_idx).to_owned(),
+                )
+            };
+            match self
+                .complete_with_model(&url, api_key.as_deref(), &model, prompt)
+                .await
+            {
                 Ok(content) => {
-                    self.chain
-                        .lock()
-                        .expect("model chain poisoned")
-                        .record_success(idx);
+                    self.endpoints.lock().expect("endpoint chains poisoned")[endpoint_idx]
+                        .chain
+                        .record_success(model_idx);
                     return Ok(content);
                 }
                 Err(error) => {
@@ -316,10 +380,9 @@ impl ChatCompletionsSummarizer {
                     if first_error.is_none() {
                         first_error = Some(error);
                     }
-                    self.chain
-                        .lock()
-                        .expect("model chain poisoned")
-                        .record_failure(idx, Instant::now());
+                    self.endpoints.lock().expect("endpoint chains poisoned")[endpoint_idx]
+                        .chain
+                        .record_failure(model_idx, Instant::now());
                 }
             }
         }
@@ -423,6 +486,30 @@ mod tests {
         assert_eq!(single.models, ["google/gemma-4-e4b"]);
 
         assert_eq!(ModelChain::new(" ,, ").models, Vec::<String>::new());
+    }
+
+    #[test]
+    fn attempt_plan_spans_providers_with_primary_first() {
+        let t0 = Instant::now();
+        let primary = EndpointChain::new("https://primary.example/v1", "p1,p2", None);
+        let fallback = EndpointChain::new("https://fallback.example/v1", "f1", None);
+        let mut endpoints = vec![primary, fallback];
+
+        // Fresh: the primary provider's models first, then the fallback
+        // provider's.
+        assert_eq!(attempt_plan(&endpoints, t0), vec![(0, 0), (0, 1), (1, 0)]);
+
+        // The primary's first model fails: its healthy second model comes
+        // next, and the cooled-down retry still outranks the fallback
+        // provider — a last resort stays last.
+        endpoints[0].chain.record_failure(0, t0);
+        assert_eq!(attempt_plan(&endpoints, t0), vec![(0, 1), (0, 0), (1, 0)]);
+
+        // After the cooldown the primary's preference is restored.
+        assert_eq!(
+            attempt_plan(&endpoints, t0 + MODEL_CHAIN_COOLDOWN),
+            vec![(0, 0), (0, 1), (1, 0)]
+        );
     }
 
     #[test]
