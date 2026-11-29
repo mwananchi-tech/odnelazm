@@ -315,8 +315,11 @@ odnelazm-pipeline enrich <TARGET> [OPTIONS]
 | Flag            | Description                                 | Default                 |
 | --------------- | ------------------------------------------- | ----------------------- |
 | `--llm-url`     | Provider base URL (see docs/enrichment.md) | `http://127.0.0.1:1234`  |
-| `--model`       | Model identifier as the provider names it  | `google/gemma-4-e4b`    |
+| `--model`       | Model identifier(s) as the provider names them. Comma-separated for an automatic fallback order | `google/gemma-4-e4b`    |
 | `--api-key`     | Provider API key (env: `LLM_API_KEY`)      |                         |
+| `--fallback-llm-url`  | Last-resort provider base URL (env: `LLM_FALLBACK_URL`) |        |
+| `--fallback-model`   | Last-resort model(s) (env: `LLM_FALLBACK_MODEL`)        |        |
+| `--fallback-api-key` | Last-resort API key (env: `LLM_FALLBACK_API_KEY`)       |        |
 | `--temperature` | Sampling temperature                        | `0.3`                   |
 | `--batch`       | Number of items to fetch per database query | `10`                    |
 | `--concurrency` | Number of concurrent LLM requests           | `4`                     |
@@ -394,6 +397,7 @@ make enrich-all           MODEL=qwen/qwen3.5-9b METRICS_URL=http://localhost:909
 | `summaries_written`               | counter | Total summaries written, labelled by `target` and `model` |
 | `summary_failures`                | counter | Total LLM call failures, labelled by `target`             |
 | `llm_tokens_per_second`           | gauge   | Inference throughput of the most recent call              |
+| `llm_model_fallbacks`              | counter | Failures that fell through to the next model in the chain  |
 | `llm_input_tokens`                | counter | Total input tokens fed to the model                       |
 | `llm_output_tokens`               | counter | Total output tokens generated                             |
 | `llm_reasoning_tokens`            | counter | Total reasoning (chain-of-thought) tokens generated       |
