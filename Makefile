@@ -10,10 +10,19 @@ PARLIAMENT   ?= 13th-parliament
 
 # Optional: point enrich targets at any OpenAI-compatible provider instead of
 # local LM Studio. e.g. make enrich-all LLM_URL=https://openrouter.ai/api/v1 \
-# LLM_API_KEY=sk-... MODEL=qwen/qwen3-coder:free
+# LLM_API_KEY=sk-... MODEL=qwen/qwen3.5-9b
+# LLM_FALLBACK_URL/LLM_FALLBACK_MODEL/LLM_FALLBACK_API_KEY add a last-resort
+# provider, tried only after the primary's whole model chain fails. All three
+# must be set together (the pipeline warns and ignores partial configuration).
 LLM_URL     ?=
 LLM_API_KEY ?=
-ENRICH_FLAGS = $(if $(LLM_URL),--llm-url $(LLM_URL),) $(if $(LLM_API_KEY),--api-key $(LLM_API_KEY),)
+LLM_FALLBACK_URL     ?=
+LLM_FALLBACK_MODEL   ?=
+LLM_FALLBACK_API_KEY ?=
+ENRICH_FLAGS = $(if $(LLM_URL),--llm-url $(LLM_URL),) $(if $(LLM_API_KEY),--api-key $(LLM_API_KEY),) \
+               $(if $(LLM_FALLBACK_URL),--fallback-llm-url $(LLM_FALLBACK_URL),) \
+               $(if $(LLM_FALLBACK_MODEL),--fallback-model $(LLM_FALLBACK_MODEL),) \
+               $(if $(LLM_FALLBACK_API_KEY),--fallback-api-key $(LLM_FALLBACK_API_KEY),)
 
 PIPELINE = ./target/release/odnelazm-pipeline
 
