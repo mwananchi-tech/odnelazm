@@ -21,10 +21,13 @@ name: Scheduled Enrichment
 # primary (Gemini Flash via Google AI Studio) for the full-transcript targets
 # and a free OpenRouter model for the short-prompt targets:
 #   ENRICH_LLM_BASE_URL   = Gemini OpenAI-compatible endpoint
-#   ENRICH_LLM_MODEL      = gemini-flash
+#   ENRICH_LLM_MODEL      = gemini-3-flash-preview
 #   ENRICH_SECONDARY_LLM_BASE_URL = https://openrouter.ai/api/v1
-#   ENRICH_SECONDARY_LLM_MODEL   = qwen/qwen3-coder:free
+#   ENRICH_SECONDARY_LLM_MODEL   = nvidia/nemotron-3.5-lightning:free
 #   ENRICH_SECONDARY_TARGETS     = topics topic-speakers bill-speakers bill-journeys
+# Free-model slugs on OpenRouter rotate (e.g. the qwen3-coder free tier was
+# retired in favor of others) — check https://openrouter.ai/models for the
+# current 1M-context free models when picking the secondary.
 # Targets listed for the secondary provider fall back to the primary when the
 # secondary is not configured.
 #
