@@ -46,10 +46,10 @@ The two slots enable a **hybrid split entirely through settings** — for exampl
 | Setting | Value |
 |---|---|
 | `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-3.8-flash,gemini-3-flash-preview` → **bill-mentions, sittings** (full transcripts, 1M context; the chain auto-falls-back when a pool is demand-queued) |
-| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3.5-super-vl:free` |
+| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `particle-ai/particle-1:free,baidu/ernie-5.5-flash-preview:free,google/gemma-4-31b-it:free` |
 | `ENRICH_SECONDARY_TARGETS` | `topics topic-speakers bill-speakers bill-journeys` |
 
-`topics` also embeds full transcripts, so the secondary model must carry a 1M-token context (`nvidia/nemotron-3.5-lightning:free` does; a 128K free model will overflow on the longest sittings). OpenRouter's free-model slugs rotate over time — when the pick stops resolving, choose another 1M-context free model from https://openrouter.ai/models and update the variable. Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
+`topics` also embeds full transcripts (~30–75K tokens at worst), so every secondary pick must carry a comfortably larger context — 1M for the particle and ernie models, 262K for gemma-4-31b. All three were quality-checked against a real pipeline-shaped prompt. OpenRouter's free-model slugs and their upstream capacity rotate over time — when a pick stops resolving or stays rate-limited, choose another from https://openrouter.ai/models and update the variable. Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
 
 ## The batch loop
 
