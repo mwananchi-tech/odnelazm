@@ -12,10 +12,11 @@ use crate::{
     store::{
         BillMentionContext, DataStore, IngestionRunCompletion, MemberProfileData, MemberRecord,
         MemberSourceIdentity, PendingBillAppearanceSummary, PendingBillJourneySummary,
-        PendingBillSummary, PendingSittingSummary, PendingTopicAppearanceSummary,
-        PendingTopicSummary, SittingReconciliation, SittingSourceIdentity, SpeakerRecord,
-        normalize_member_name,
+        PendingBillSummary, PendingSittingSummary, PendingSittingYoutube,
+        PendingTopicAppearanceSummary, PendingTopicSummary, SittingReconciliation,
+        SittingSourceIdentity, SpeakerRecord, normalize_member_name,
     },
+    youtube::TranscriptSegment,
 };
 
 #[cfg(test)]
@@ -32,6 +33,12 @@ const SITTING_PARLIAMENT_MIGRATION: &str =
     include_str!("../migrations/0018_sitting_parliament.sql");
 #[cfg(test)]
 const SPEAKER_CONTEXT_MIGRATION: &str = include_str!("../migrations/0019_speaker_context.sql");
+#[cfg(test)]
+const SITTING_YOUTUBE_TRANSCRIPT_MIGRATION: &str =
+    include_str!("../migrations/0020_sitting_youtube_transcript.sql");
+#[cfg(test)]
+const SITTING_TRANSCRIPT_SEGMENTS_MIGRATION: &str =
+    include_str!("../migrations/0021_sitting_transcript_segments.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -69,6 +76,10 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0018_sitting_parliament.sql"),
     "\n",
     include_str!("../migrations/0019_speaker_context.sql"),
+    "\n",
+    include_str!("../migrations/0020_sitting_youtube_transcript.sql"),
+    "\n",
+    include_str!("../migrations/0021_sitting_transcript_segments.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -1657,6 +1668,102 @@ impl DataStore for PostgresStore {
         .await?;
         Ok(())
     }
+
+    async fn pending_sittings_without_youtube(
+        &self,
+        limit: u32,
+    ) -> Result<Vec<PendingSittingYoutube>> {
+        let rows = sqlx::query_as::<_, (Uuid, NaiveDate, String, String)>(
+            r#"
+            SELECT id, date, house, session_type
+            FROM sittings
+            WHERE (youtube_url IS NULL OR youtube_transcript IS NULL)
+              AND trim(split_part(session_type, '·', 1)) IN ('Morning Sitting', 'Afternoon Sitting')
+              AND source = 'https://mzalendo.com'
+            ORDER BY date DESC
+            LIMIT $1
+            "#,
+        )
+        .persistent(false)
+        .bind(limit as i32)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(
+                |(sitting_id, date, house, session_type)| PendingSittingYoutube {
+                    sitting_id,
+                    date,
+                    house,
+                    session_type,
+                },
+            )
+            .collect())
+    }
+
+    async fn store_sitting_youtube(
+        &self,
+        sitting_id: Uuid,
+        youtube_url: &str,
+        youtube_transcript: Option<&str>,
+        transcript_segments: &[TranscriptSegment],
+    ) -> Result<()> {
+        let mut tx = self.pool.begin().await?;
+
+        sqlx::query(
+            r#"
+            UPDATE sittings SET
+                youtube_url = $2,
+                youtube_transcript = COALESCE($3, youtube_transcript),
+                youtube_transcript_fetched_at =
+                    CASE WHEN $3 IS NOT NULL THEN now()
+                         ELSE youtube_transcript_fetched_at END
+            WHERE id = $1
+            "#,
+        )
+        .persistent(false)
+        .bind(sitting_id)
+        .bind(youtube_url)
+        .bind(youtube_transcript)
+        .execute(&mut *tx)
+        .await?;
+
+        // A fresh fetch is truth: replace the sitting's segments wholesale.
+        if !transcript_segments.is_empty() {
+            sqlx::query("DELETE FROM sitting_transcript_segments WHERE sitting_id = $1")
+                .persistent(false)
+                .bind(sitting_id)
+                .execute(&mut *tx)
+                .await?;
+
+            let start_ms: Vec<i64> = transcript_segments
+                .iter()
+                .map(|segment| segment.start_ms)
+                .collect();
+            let text: Vec<&str> = transcript_segments
+                .iter()
+                .map(|segment| segment.text.as_str())
+                .collect();
+            sqlx::query(
+                r#"
+                INSERT INTO sitting_transcript_segments (sitting_id, start_ms, text)
+                SELECT $1, s.ms, s.line
+                FROM UNNEST($2::bigint[], $3::text[]) AS s(ms, line)
+                ON CONFLICT DO NOTHING
+                "#,
+            )
+            .persistent(false)
+            .bind(sitting_id)
+            .bind(&start_ms)
+            .bind(&text)
+            .execute(&mut *tx)
+            .await?;
+        }
+
+        tx.commit().await?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -1665,8 +1772,9 @@ mod tests {
         DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
         FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
         INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
-        MIGRATIONS, SITTING_PARLIAMENT_MIGRATION, SOURCE_IDENTITY_MIGRATION,
-        SPEAKER_CONTEXT_MIGRATION, UPDATE_CANONICAL_MEMBER_SQL, UPDATE_SITTING_SQL,
+        MIGRATIONS, SITTING_PARLIAMENT_MIGRATION, SITTING_TRANSCRIPT_SEGMENTS_MIGRATION,
+        SITTING_YOUTUBE_TRANSCRIPT_MIGRATION, SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION,
+        UPDATE_CANONICAL_MEMBER_SQL, UPDATE_SITTING_SQL,
     };
 
     #[test]
@@ -1679,7 +1787,22 @@ mod tests {
         assert!(derived_position < run_position);
         assert!(run_position < parliament_position);
         assert!(parliament_position < speaker_position);
-        assert!(MIGRATIONS.ends_with(SPEAKER_CONTEXT_MIGRATION));
+    }
+
+    #[test]
+    fn transcript_migrations_are_registered_in_order() {
+        assert!(MIGRATIONS.contains(SITTING_YOUTUBE_TRANSCRIPT_MIGRATION));
+        assert!(MIGRATIONS.contains(SITTING_TRANSCRIPT_SEGMENTS_MIGRATION));
+        let speaker_position = MIGRATIONS.find(SPEAKER_CONTEXT_MIGRATION).unwrap();
+        let youtube_position = MIGRATIONS
+            .find(SITTING_YOUTUBE_TRANSCRIPT_MIGRATION)
+            .unwrap();
+        let segments_position = MIGRATIONS
+            .find(SITTING_TRANSCRIPT_SEGMENTS_MIGRATION)
+            .unwrap();
+        assert!(speaker_position < youtube_position);
+        assert!(youtube_position < segments_position);
+        assert!(MIGRATIONS.ends_with(SITTING_TRANSCRIPT_SEGMENTS_MIGRATION));
     }
 
     #[test]

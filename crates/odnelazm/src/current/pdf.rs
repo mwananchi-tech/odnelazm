@@ -155,28 +155,14 @@ fn date_from_captures(captures: &regex::Captures<'_>) -> Result<(NaiveDate, Stri
     let day = captures[2]
         .parse::<u32>()
         .map_err(|error| PdfError::InvalidMetadata(error.to_string()))?;
-    let month = match captures[3].to_ascii_lowercase().as_str() {
-        "january" => 1,
-        "february" => 2,
-        "march" => 3,
-        "april" => 4,
-        "may" => 5,
-        "june" => 6,
-        "july" => 7,
-        "august" => 8,
-        "september" => 9,
-        "october" => 10,
-        "november" => 11,
-        "december" => 12,
-        _ => return Err(PdfError::InvalidMetadata(captures[3].to_owned())),
-    };
+    let month = crate::dates::month_number(&captures[3])
+        .ok_or_else(|| PdfError::InvalidMetadata(captures[3].to_owned()))?;
     let year = captures[4]
         .parse::<i32>()
         .map_err(|error| PdfError::InvalidMetadata(error.to_string()))?;
     let date = NaiveDate::from_ymd_opt(year, month, day)
         .ok_or_else(|| PdfError::InvalidMetadata(captures[0].to_owned()))?;
-    let parsed_day = date.format("%A").to_string();
-    if !parsed_day.eq_ignore_ascii_case(&captures[1]) {
+    if !crate::dates::weekday_matches(date, &captures[1]) {
         return Err(PdfError::InvalidMetadata(format!(
             "{} was labelled {}",
             date, &captures[1]

@@ -6,6 +6,7 @@ use odnelazm::{DataSource, HansardSitting};
 
 use crate::Result;
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
+use crate::youtube::TranscriptSegment;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IngestionRunStatus {
@@ -357,6 +358,15 @@ pub struct PendingSittingSummary {
     pub raw_json: serde_json::Value,
 }
 
+/// A sitting row needing a YouTube stream link and/or transcript.
+#[derive(Debug)]
+pub struct PendingSittingYoutube {
+    pub sitting_id: Uuid,
+    pub date: NaiveDate,
+    pub house: String,
+    pub session_type: String,
+}
+
 #[async_trait]
 pub trait DataStore: Send + Sync {
     async fn migrate(&self) -> Result<()>;
@@ -466,6 +476,27 @@ pub trait DataStore: Send + Sync {
         sitting_id: Uuid,
         summary: &str,
         model: &str,
+    ) -> Result<()>;
+
+    /* YouTube enrichment */
+
+    /// Sittings from the current source that still lack a YouTube stream
+    /// link and/or transcript, most recent first.
+    async fn pending_sittings_without_youtube(
+        &self,
+        limit: u32,
+    ) -> Result<Vec<PendingSittingYoutube>>;
+
+    /// Link a sitting to its archived stream, store the flattened transcript
+    /// text when one was fetched, and replace the timestamped transcript
+    /// segments wholesale — all in one transaction. Segments are a
+    /// source-fetched cache, so a fresh fetch is truth.
+    async fn store_sitting_youtube(
+        &self,
+        sitting_id: Uuid,
+        youtube_url: &str,
+        youtube_transcript: Option<&str>,
+        transcript_segments: &[TranscriptSegment],
     ) -> Result<()>;
 }
 

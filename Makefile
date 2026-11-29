@@ -36,7 +36,7 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
 
 .PHONY: build check fmt ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
-        enrich-all db-pull db-push metrics-up metrics-down metrics-logs
+        enrich-youtube enrich-all db-pull db-push metrics-up metrics-down metrics-logs
 
 build:
 	cargo build -p odnelazm-ingest --release
@@ -105,7 +105,10 @@ enrich-sittings: build
 		--concurrency $(CONCURRENCY) \
 		--batch $(BATCH) $(ENRICH_FLAGS)
 
-enrich-all: enrich-bill-mentions enrich-bill-journeys \
+enrich-youtube: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich youtube
+
+enrich-all: enrich-youtube enrich-bill-mentions enrich-bill-journeys \
             enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings
 
 ## DB sync

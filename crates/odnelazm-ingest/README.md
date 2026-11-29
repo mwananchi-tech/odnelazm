@@ -311,6 +311,7 @@ odnelazm-pipeline enrich <TARGET> [OPTIONS]
 | `topics`         | Each topic's appearance in a sitting: all contributions across speakers, full context |
 | `topic-speakers` | Each speaker's individual contributions to a question or statement topic              |
 | `sittings`       | Full structured summary of a sitting                                                  |
+| `youtube`       | No LLM: links each sitting to its archived Parliament live stream and stores the auto-generated transcript |
 
 | Flag            | Description                                 | Default                 |
 | --------------- | ------------------------------------------- | ----------------------- |
