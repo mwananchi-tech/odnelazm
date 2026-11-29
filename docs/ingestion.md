@@ -91,6 +91,10 @@ Both are audited in `ingestion_runs` under `mzalendo-current` with the same acco
 
 `--dry-run` fetches, parses, extracts, and resolves every sitting — the network and parser work is real — but writes no canonical or derived data. It still applies migrations and still writes its `ingestion_runs` audit rows, so a rehearsal leaves a truthful record without touching data.
 
+## Scheduled runs (CI)
+
+`.github/workflows/ingest.yml` runs this pipeline on a cron — the 1st and 15th of each month at 04:00 UTC (roughly every two weeks), plus manual `workflow_dispatch` with optional `start_date`/`end_date` inputs. It reuses the enrichment workflow's `ENRICH_DATABASE_URL` secret for the database, so there is nothing extra to configure. Each run is a full idempotent pass: sittings first (already-ingested ones skipped), then the members import, each phase reported independently — a transient failure in one does not stop the other, but the job still fails closed rather than claiming completeness, and the next scheduled run retries the stragglers.
+
 ## Run accounting invariants
 
 `IngestionRunCompletion::validate()` (in `store.rs`) rejects, and unit tests pin:
