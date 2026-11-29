@@ -7,6 +7,7 @@ pub mod pipeline;
 pub mod postgres;
 pub mod store;
 pub mod summarize;
+pub mod youtube;
 
 pub use embed::Embedder;
 pub use error::{IngestError, Result};

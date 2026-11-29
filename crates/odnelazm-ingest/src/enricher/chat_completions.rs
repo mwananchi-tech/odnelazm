@@ -667,19 +667,20 @@ mod tests {
         );
 
         // The failure was recorded against the model that failed.
-        let counters = sink.counters.lock().unwrap();
-        assert!(
-            counters
-                .iter()
-                .any(|(name, _, model)| name == "llm_model_fallbacks" && *model == "broken"),
-            "expected an llm_model_fallbacks counter for the broken model, got {counters:?}"
-        );
+        {
+            let counters = sink.counters.lock().unwrap();
+            assert!(
+                counters
+                    .iter()
+                    .any(|(name, _, model)| name == "llm_model_fallbacks" && *model == "broken"),
+                "expected an llm_model_fallbacks counter for the broken model, got {counters:?}"
+            );
+        }
 
         // Call 2: "broken" is inside its cooldown window, so the attempt
         // order puts "healthy" first — the mock labels the answer with the
         // model that asked, so a broken cooldown would read "answered by
         // broken" here.
-        drop(counters);
         assert_eq!(
             summarizer.complete("prompt").await.unwrap(),
             "answered by healthy"
