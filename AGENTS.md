@@ -93,7 +93,7 @@ Ingestion and enrichment flows are documented in depth in [docs/ingestion.md](do
 - **Conventional commits**: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:` — history is consistently prefixed, and merged PRs append the PR number (`feat: ingest current Hansards from PDFs (#95)`).
 - Work lands through PRs into `main` (squash-merged). Dependabot handles dependency bumps; don't hand-roll them.
 - CI on push/PR to `main` runs `cargo test --no-fail-fast`, `cargo fmt --all -- --check`, `cargo clippy -- -D warnings`. A weekly `cargo audit` opens an issue on critical vulnerabilities.
-- PR checks (`rust-checks.yaml`) must stay hermetic: no network, LLM, or DB to pass. The one intentional exception is `enrich.yml` — a **scheduled cron** (daily 03:00 UTC, plus manual dispatch) that runs enrichment against the prod database through repository secrets `ENRICH_DATABASE_URL` / `ENRICH_LLM_API_KEY` and variables `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL`. It is provider- and URL-agnostic, exits with a notice when unconfigured, and never runs on PRs.
+- PR checks (`rust-checks.yaml`) must stay hermetic: no network, LLM, or DB to pass. The one intentional exception is `enrich.yml` — a **scheduled cron** (daily 03:00 UTC, plus manual dispatch) that runs enrichment against the prod database through repository configuration. It is provider- and URL-agnostic with two slots: a primary (`ENRICH_DATABASE_URL` / `ENRICH_LLM_API_KEY` secrets; `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` variables) and an optional secondary for a subset of targets (`ENRICH_SECONDARY_LLM_*` plus the `ENRICH_SECONDARY_TARGETS` variable) — enabling a hybrid model split purely through settings. It exits with a notice when unconfigured and never runs on PRs.
 
 ## Working with the live site
 

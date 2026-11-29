@@ -6,14 +6,30 @@ name: Scheduled Enrichment
 #
 #   Secrets (Settings → Secrets and variables → Actions):
 #     ENRICH_DATABASE_URL  e.g. your production PostgreSQL connection string
-#     ENRICH_LLM_API_KEY   provider API key (omit for keyless local servers)
+#     ENRICH_LLM_API_KEY   primary provider API key (omit for keyless local servers)
+#     ENRICH_SECONDARY_LLM_API_KEY  optional: secondary provider key
 #   Variables (same page, "Variables" tab):
-#     ENRICH_LLM_BASE_URL  e.g. https://openrouter.ai/api/v1
-#                          or https://opencode.ai/inference/go/openai/v1
-#     ENRICH_LLM_MODEL     e.g. qwen/qwen3-coder:free
+#     ENRICH_LLM_BASE_URL   primary provider, e.g. https://openrouter.ai/api/v1
+#     ENRICH_LLM_MODEL      primary model
+#     ENRICH_SECONDARY_LLM_BASE_URL  optional: secondary provider base URL
+#     ENRICH_SECONDARY_LLM_MODEL      optional: secondary model
+#     ENRICH_SECONDARY_TARGETS       optional: space-separated targets routed
+#                                   to the secondary provider; all other targets
+#                                   use the primary
 #
-# Until these are configured the workflow exits successfully with a notice,
-# so it is safe to enable before credentials exist.
+# This supports a hybrid split entirely through settings, e.g. a large-context
+# primary (Gemini Flash via Google AI Studio) for the full-transcript targets
+# and a free OpenRouter model for the short-prompt targets:
+#   ENRICH_LLM_BASE_URL   = Gemini OpenAI-compatible endpoint
+#   ENRICH_LLM_MODEL      = gemini-flash
+#   ENRICH_SECONDARY_LLM_BASE_URL = https://openrouter.ai/api/v1
+#   ENRICH_SECONDARY_LLM_MODEL   = qwen/qwen3-coder:free
+#   ENRICH_SECONDARY_TARGETS     = topics topic-speakers bill-speakers bill-journeys
+# Targets listed for the secondary provider fall back to the primary when the
+# secondary is not configured.
+#
+# Until the primary is configured the workflow exits successfully with a
+# notice, so it is safe to enable before credentials exist.
 #
 # Targets run sequentially and a failure in one does not stop the rest: each
 # target is idempotent (already-summarised items are skipped), so the next
@@ -56,9 +72,15 @@ jobs:
       - name: Run enrichment
         env:
           DATABASE_URL: ${{ secrets.ENRICH_DATABASE_URL }}
+          # Primary provider: default for every target.
           LLM_API_KEY: ${{ secrets.ENRICH_LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.ENRICH_LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.ENRICH_LLM_MODEL }}
+          # Optional secondary provider for a configurable subset of targets.
+          SECONDARY_API_KEY: ${{ secrets.ENRICH_SECONDARY_LLM_API_KEY }}
+          SECONDARY_BASE_URL: ${{ vars.ENRICH_SECONDARY_LLM_BASE_URL }}
+          SECONDARY_MODEL: ${{ vars.ENRICH_SECONDARY_LLM_MODEL }}
+          SECONDARY_TARGETS: ${{ vars.ENRICH_SECONDARY_TARGETS }}
           # Some gateways (e.g. OpenCode Go) route and cache on a stable
           # session id per client; other providers ignore the header.
           LLM_SESSION_ID: ses-odnelazm-enrich-${{ github.run_id }}
@@ -69,14 +91,26 @@ jobs:
             exit 0
           fi
           TARGETS="${{ inputs.targets || 'bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
+          secondary=" ${SECONDARY_TARGETS:-} "
           failed=0
           for target in $TARGETS; do
-            echo "::group::enrich $target"
-            if ./target/release/odnelazm-pipeline enrich "$target" \
-                --llm-url "$LLM_BASE_URL" \
-                --model "$LLM_MODEL" \
-                --concurrency 2 \
-                --batch 10; then
+            url="$LLM_BASE_URL"; model="$LLM_MODEL"; key="$LLM_API_KEY"; provider="primary"
+            case "$secondary" in
+              *" $target "*)
+                if [ -n "${SECONDARY_BASE_URL:-}" ] && [ -n "${SECONDARY_MODEL:-}" ]; then
+                  url="$SECONDARY_BASE_URL"; model="$SECONDARY_MODEL"
+                  key="${SECONDARY_API_KEY:-}"; provider="secondary"
+                else
+                  echo "::warning::$target is listed for the secondary provider but ENRICH_SECONDARY_LLM_* is not configured; using the primary provider."
+                fi
+                ;;
+            esac
+            echo "::group::enrich $target ($provider: $model)"
+            args=(enrich "$target" --llm-url "$url" --model "$model" --concurrency 2 --batch 10)
+            if [ -n "$key" ]; then
+              args+=(--api-key "$key")
+            fi
+            if ./target/release/odnelazm-pipeline "${args[@]}"; then
               echo "enrich $target: done"
             else
               echo "::error::enrich $target failed"

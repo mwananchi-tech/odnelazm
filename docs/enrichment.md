@@ -33,7 +33,20 @@ Details worth knowing:
 
 ## Scheduled runs (CI)
 
-`.github/workflows/enrich.yml` runs enrichment on a daily cron (03:00 UTC) plus manual `workflow_dispatch`. Nothing is hardcoded: the database and provider come from repository configuration — secrets `ENRICH_DATABASE_URL` and `ENRICH_LLM_API_KEY`, variables `ENRICH_LLM_BASE_URL` and `ENRICH_LLM_MODEL`. Until they are configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
+`.github/workflows/enrich.yml` runs enrichment on a daily cron (03:00 UTC) plus manual `workflow_dispatch`. Nothing is hardcoded: the database and provider come from repository configuration. There are two provider slots:
+
+- **Primary** — secrets `ENRICH_DATABASE_URL` and `ENRICH_LLM_API_KEY`, variables `ENRICH_LLM_BASE_URL` and `ENRICH_LLM_MODEL`. Every target uses it by default.
+- **Secondary (optional)** — secret `ENRICH_SECONDARY_LLM_API_KEY`, variables `ENRICH_SECONDARY_LLM_BASE_URL`, `ENRICH_SECONDARY_LLM_MODEL`, and `ENRICH_SECONDARY_TARGETS` (a space-separated list of targets routed to it). Listed targets fall back to the primary when the secondary is unconfigured.
+
+The two slots enable a **hybrid split entirely through settings** — for example a large-context free primary (Gemini Flash) handling the full-transcript targets while a free OpenRouter model handles the short-prompt ones:
+
+| Setting | Value |
+|---|---|
+| `ENRICH_LLM_BASE_URL` / `ENRICH_LLM_MODEL` | Gemini endpoint / `gemini-flash` → **bill-mentions, sittings** (full transcripts, 1M context) |
+| `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `qwen/qwen3-coder:free` |
+| `ENRICH_SECONDARY_TARGETS` | `topics topic-speakers bill-speakers bill-journeys` |
+
+`topics` also embeds full transcripts, so the secondary model must carry a 1M-token context (`qwen/qwen3-coder:free` does; a 128K free model will overflow on the longest sittings). Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
 
 ## The batch loop
 
