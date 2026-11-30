@@ -33,6 +33,11 @@ jobs:
       - name: Cargo Test
         run: cargo test --no-fail-fast
 
+      # Struct changes must come with regenerated bindings. cargo test
+      # above regenerated them; fail when the committed copies drift.
+      - name: TypeScript bindings are in sync
+        run: git diff --exit-code -- crates/odnelazm/bindings/
+
       - name: Rustfmt
         run: cargo fmt --all -- --check
 

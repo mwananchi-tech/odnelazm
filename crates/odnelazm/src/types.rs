@@ -2,13 +2,16 @@ use std::{fmt::Display, str::FromStr};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 #[derive(Debug, thiserror::Error)]
 #[error("Invalid house '{0}'. Accepted values: 'senate', 'national_assembly', 'na'")]
 pub struct HouseParseError(String);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "snake_case")]
+#[ts(export)]
+#[ts(rename_all = "snake_case")]
 pub enum House {
     Senate,
     NationalAssembly,

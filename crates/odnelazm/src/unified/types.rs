@@ -1,6 +1,7 @@
 use chrono::{NaiveDate, NaiveTime};
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
+use ts_rs::TS;
 
 /// Options for [`HansardScraper::list_sittings`].
 ///
@@ -129,13 +130,21 @@ impl From<crate::current::types::HansardListing> for HansardListing {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// The shape Bunge Hub consumes: sittings.raw_json, serialised by serde
+/// (snake_case keys) and deep-transformed to camelCase by the app's
+/// postgres.js `transform: postgres.camel` when read. The generated
+/// bindings are the camelCase form the app code operates on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[ts(rename_all = "camelCase")]
 pub struct HansardSitting {
     pub house: House,
     pub date: NaiveDate,
     pub url: String,
     pub session_type: String,
     pub sections: Vec<HansardSection>,
+    /// Serialises as the source's base URL; not worth a TypeScript union.
+    #[ts(type = "string")]
     pub source: DataSource,
     pub day_of_week: Option<String>,
     pub start_time: Option<NaiveTime>,
@@ -204,7 +213,9 @@ impl HansardSitting {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[ts(rename_all = "camelCase")]
 pub struct HansardSection {
     pub section_type: String,
     pub subsections: Vec<HansardSubsection>,
@@ -247,7 +258,9 @@ impl From<crate::current::types::HansardSection> for HansardSection {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[ts(rename_all = "camelCase")]
 pub struct HansardSubsection {
     pub title: String,
     pub contributions: Vec<Contribution>,
@@ -266,7 +279,9 @@ impl From<crate::current::types::HansardSubsection> for HansardSubsection {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[ts(rename_all = "camelCase")]
 pub struct Contribution {
     pub speaker_name: String,
     pub speaker_role: Option<String>,

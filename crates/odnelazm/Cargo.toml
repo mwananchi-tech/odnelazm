@@ -21,6 +21,10 @@ scraper = "0.27.0"
 serde = { version = "1.0.228", features = ["derive"] }
 thiserror = "2.0.18"
 tokio = { version = "1.49.0", features = ["macros", "rt"] }
+# Generates TypeScript bindings for the raw_json contract that Bunge Hub
+# consumes. Structs are the source of truth; `cargo test` regenerates
+# bindings/, `make sync-types` propagates them to the web app.
+ts-rs = { version = "10", features = ["chrono-impl"] }
 
 # Fails the build on unused dependencies (Rust 1.100+ cargo lint).
 [lints.cargo]

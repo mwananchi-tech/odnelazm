@@ -7,14 +7,15 @@ use crate::{
 };
 
 /// Convert a sitting's raw_json to a human-readable transcript string.
-/// The JSON uses camelCase keys (postgres.js transform).
+/// The stored JSON uses the serde field names (snake_case); there is no
+/// postgres.js camelCase transform on this side.
 pub fn transcript_to_text(raw_json: &serde_json::Value) -> String {
     let mut out = String::new();
     let empty = vec![];
     let sections = raw_json["sections"].as_array().unwrap_or(&empty);
 
     for section in sections {
-        let section_type = section["sectionType"].as_str().unwrap_or("").trim();
+        let section_type = section["section_type"].as_str().unwrap_or("").trim();
         if !section_type.is_empty() {
             out.push_str(&format!("\n## {section_type}\n"));
         }
@@ -39,7 +40,7 @@ pub fn transcript_to_text(raw_json: &serde_json::Value) -> String {
 }
 
 fn push_contribution(out: &mut String, c: &serde_json::Value) {
-    let speaker = c["speakerName"].as_str().unwrap_or("Unknown").trim();
+    let speaker = c["speaker_name"].as_str().unwrap_or("Unknown").trim();
     let content = c["content"].as_str().unwrap_or("").trim();
     if !content.is_empty() {
         out.push_str(&format!("[{speaker}]: {content}\n"));

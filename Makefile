@@ -34,7 +34,7 @@ export LLM_API_KEY
 
 PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-url $(METRICS_URL),)
 
-.PHONY: build check fmt ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
+.PHONY: build check fmt sync-types ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
         enrich-youtube enrich-all db-pull db-push metrics-up metrics-down metrics-logs
 
@@ -51,6 +51,19 @@ check:
 
 fmt:
 	cargo fmt --all
+
+## Types
+
+# Regenerate the TypeScript bindings for the raw_json contract (runs the
+# export tests) and copy them into Bunge Hub. Struct changes in
+# odnelazm are the source of truth: cargo test regenerates bindings/,
+# CI fails if the committed bindings drift, and this target propagates
+# them to the web app.
+sync-types:
+	cargo test -p odnelazm types::export unified::types::export
+	mkdir -p ../bunge-hub/app/types/generated
+	cp crates/odnelazm/bindings/*.ts ../bunge-hub/app/types/generated/
+	@echo "Synced bindings to ../bunge-hub/app/types/generated/"
 
 ## Ingestion
 
