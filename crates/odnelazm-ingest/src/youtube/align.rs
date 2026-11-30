@@ -163,6 +163,15 @@ impl Aligner {
         title: &str,
         contribution_texts: &[String],
     ) {
+        // A sitting can repeat a section type (a second ADJOURNMENT, say),
+        // and the identity (section_type, subsection_title) is unique in
+        // the store. Keep the earliest occurrence and skip the rest.
+        if self.anchors.iter().any(|anchor| {
+            anchor.section_type == section_type
+                && anchor.subsection_title.as_deref() == subsection_title
+        }) {
+            return;
+        }
         let opening = opening_contribution(contribution_texts);
         for probe in probes_for(title, opening) {
             let not_before_ms = if probe.skip_preamble {
@@ -391,6 +400,50 @@ mod tests {
         assert_eq!(anchors[0].start_ms, 300_000);
         // Second section: title probe matches at 1,800s.
         assert_eq!(anchors[1].start_ms, 1_800_000);
+    }
+
+    #[test]
+    fn repeated_section_types_keep_only_the_earliest_anchor() {
+        // Real sittings repeat section types (adjournment notices, a second
+        // motions block); the store identity is unique per (section, title),
+        // so only the earliest occurrence survives.
+        let segments = vec![
+            segment(0, "prayers"),
+            segment(
+                300_000,
+                "i beg to move that this house do adjourn to a day to be fixed",
+            ),
+            segment(
+                2_400_000,
+                "i beg to move that this house do adjourn again at this hour",
+            ),
+        ];
+        let sitting = sitting_with(vec![
+            section(
+                "MOTIONS",
+                vec![(
+                    "Adjournment of the House",
+                    vec![contribution(
+                        "Hon. Leader",
+                        "I beg to move that this House do adjourn to a day to be fixed.",
+                    )],
+                )],
+            ),
+            section(
+                "MOTIONS",
+                vec![(
+                    "Adjournment of the House",
+                    vec![contribution(
+                        "Hon. Leader",
+                        "I beg to move that this House do adjourn again at this hour.",
+                    )],
+                )],
+            ),
+        ]);
+
+        let anchors = align_sitting(&sitting, &segments);
+        assert_eq!(anchors.len(), 1, "{anchors:?}");
+        assert_eq!(anchors[0].start_ms, 300_000);
     }
 
     #[test]
