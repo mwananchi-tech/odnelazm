@@ -29,3 +29,7 @@ ts-rs = { version = "10", features = ["chrono-impl"] }
 # Fails the build on unused dependencies (Rust 1.100+ cargo lint).
 [lints.cargo]
 unused_dependencies = "deny"
+
+[[bin]]
+name = "odnelazm-typegen"
+path = "src/bin/typegen.rs"

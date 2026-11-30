@@ -54,13 +54,12 @@ fmt:
 
 ## Types
 
-# Regenerate the TypeScript bindings for the raw_json contract (runs the
-# export tests) and copy them into Bunge Hub. Struct changes in
-# odnelazm are the source of truth: cargo test regenerates bindings/,
-# CI fails if the committed bindings drift, and this target propagates
-# them to the web app.
+# Regenerate the TypeScript bindings for the raw_json contract and copy
+# them into Bunge Hub. Struct changes in odnelazm are the source of truth:
+# the odnelazm-typegen binary regenerates bindings/, CI fails if the
+# committed bindings drift, and this target propagates them to the web app.
 sync-types:
-	cargo test -p odnelazm types::export unified::types::export
+	cargo run -p odnelazm --bin odnelazm-typegen -- crates/odnelazm/bindings
 	mkdir -p ../bunge-hub/app/types/generated
 	cp crates/odnelazm/bindings/*.ts ../bunge-hub/app/types/generated/
 	@echo "Synced bindings to ../bunge-hub/app/types/generated/"
