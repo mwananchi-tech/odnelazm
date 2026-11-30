@@ -95,9 +95,13 @@ The sitting summary prompt asks for fixed markdown sections (Bills and Legislati
 
 ## The youtube target (no LLM)
 
-`youtube` is enrichment without a model: it scrapes the Parliament of Kenya channel's archived streams (the same no-API-key HTML + `ytInitialData` approach bunge-bits' `stream_pulse` used), matches stream titles to sittings by house, date, and morning/afternoon marker — with weekday-vs-date validation and longest-stream-wins deduplication for the channel's duplicate camera feeds — and then fetches each stream's auto-generated captions from the watch page. The link always lands; a missing transcript leaves the sitting pending for the next run to retry.
+`youtube` is enrichment without a model. It runs three stages per pending sitting, reusing whatever already landed:
 
-Its pending semantics differ from the LLM targets: the channel page only carries recent streams, so sittings older than that window stay pending forever — the pass is a **single scan of the most recent 500 pending sittings**, not the loop-until-empty batch shape, and "no matching stream" is a counted outcome (`youtube_no_match`), not a failure. Fail-closed still applies: transcript and store failures are counted, and a sitting linked without a transcript is retried next run.
+1. **Stream link.** The channel's archived streams are listed via `yt-dlp --flat-playlist` (the full catalog, thousands of streams back years; the recent-window HTML scrape is the fallback when yt-dlp is unavailable). Stream titles are matched to sittings by house, date, and morning/afternoon marker, and every stored link is gated on the stream's exact live-start timestamp agreeing with the sitting's date and session, so a drifted title can miss a candidate but never produce a wrong link.
+2. **Transcript.** The auto-generated captions, fetched through yt-dlp as `json3` (YouTube's `timedtext` endpoint is pot-gated against scraping contexts). Stored as timestamped `sitting_transcript_segments` rows, the canonical form, with the flattened reading text derived into `sittings.youtube_transcript`.
+3. **Section alignment.** The official transcript's section boundaries are aligned against the caption timeline: each boundary is probed with its opening 12 words and its title, and a probe matches only after the previous boundary's timestamp, walking past occurrences in the sitting summary that enumerates the day's orders. Results land in `sitting_section_timestamps`, which Bunge Hub renders as tap-to-seek chips on section headers. Unmatched boundaries get no chip, never a wrong jump.
+
+Its pending semantics differ from the LLM targets: a sitting stays pending while it lacks a link, a transcript, or alignment, and each pass is a **single scan of the most recent 500 pending sittings** — the loop-until-empty batch shape would never terminate, since the channel covers sittings the database may not have and vice versa. yt-dlp must be on `PATH` (CI installs it per run; locally `brew install yt-dlp`); without it the target degrades to the recent-window HTML listing and link-only enrichment, retried next run.
 
 ## Metrics
 

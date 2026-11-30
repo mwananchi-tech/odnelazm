@@ -139,6 +139,87 @@ fn parse_duration_to_seconds(duration: &str) -> Option<u64> {
     }
 }
 
+/// Scrape the channel's archived streams. The primary source is yt-dlp's
+/// flat-playlist listing, which paginates the entire channel in one call
+/// (thousands of streams, back years); the recent-window HTML scrape stays
+/// as the fallback when yt-dlp is unavailable or comes back empty.
+pub async fn scrape_channel(client: &reqwest::Client) -> Result<Vec<ArchivedStream>> {
+    match flat_playlist().await {
+        Ok(streams) if !streams.is_empty() => Ok(streams),
+        otherwise => {
+            if let Err(error) = &otherwise {
+                log::warn!("youtube: yt-dlp channel listing failed: {error}");
+            }
+            log::warn!("youtube: falling back to the HTML channel scrape (recent window only)");
+            scrape_channel_html(client).await
+        }
+    }
+}
+
+/// The full channel listing via `yt-dlp --flat-playlist --dump-json`: one
+/// JSON object per line, paginated by yt-dlp itself.
+async fn flat_playlist() -> Result<Vec<ArchivedStream>> {
+    let output = tokio::time::timeout(
+        std::time::Duration::from_secs(300),
+        tokio::process::Command::new("yt-dlp")
+            .args(["--flat-playlist", "--dump-json", CHANNEL_STREAMS_URL])
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await
+    .map_err(|_| IngestError::Embed("yt-dlp channel listing timed out".into()))?
+    .map_err(|e| IngestError::Embed(e.to_string()))?;
+
+    if !output.status.success() {
+        return Err(IngestError::Embed(format!(
+            "yt-dlp channel listing exited with {}",
+            output.status
+        )));
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    Ok(parse_flat_playlist(&stdout))
+}
+
+/// Parse the flat-playlist NDJSON: keep archived videos of sitting length,
+/// drop live/upcoming events (no duration yet) and short clips.
+pub fn parse_flat_playlist(ndjson: &str) -> Vec<ArchivedStream> {
+    #[derive(Deserialize)]
+    struct FlatEntry {
+        id: String,
+        title: String,
+        duration: Option<f64>,
+        live_status: Option<String>,
+    }
+
+    let mut streams = Vec::new();
+    for line in ndjson.lines() {
+        let Ok(entry) = serde_json::from_str::<FlatEntry>(line) else {
+            continue;
+        };
+        if matches!(
+            entry.live_status.as_deref(),
+            Some("is_live" | "is_upcoming")
+        ) {
+            continue;
+        }
+        let Some(duration_secs) = entry
+            .duration
+            .and_then(|secs| u64::try_from(secs as i64).ok())
+            .filter(|secs| *secs >= 600)
+        else {
+            continue;
+        };
+        streams.push(ArchivedStream {
+            video_id: entry.id,
+            title: entry.title,
+            duration_secs,
+        });
+    }
+    streams
+}
+
 /// Extract the `ytInitialData` JSON from a channel page's HTML.
 pub fn extract_initial_data(html: &str) -> Result<Value> {
     YT_INITIAL_DATA_RE
@@ -150,8 +231,10 @@ pub fn extract_initial_data(html: &str) -> Result<Value> {
         })
 }
 
-/// Scrape the channel's archived streams over HTTP.
-pub async fn scrape_channel(client: &reqwest::Client) -> Result<Vec<ArchivedStream>> {
+/// Scrape the channel's recent archived streams over HTTP. The page embeds
+/// only its first page of items (roughly the last few weeks); the yt-dlp
+/// listing covers the full history.
+async fn scrape_channel_html(client: &reqwest::Client) -> Result<Vec<ArchivedStream>> {
     let html = client
         .get(CHANNEL_STREAMS_URL)
         .header("Accept-Language", "en-US,en;q=0.9")
@@ -245,6 +328,30 @@ mod tests {
                 {"tabRenderer": {"content": {"richGridRenderer": {"contents": items}}}}
             ]}}
         })
+    }
+
+    #[test]
+    fn parses_flat_playlist_ndjson_and_filters_live_and_short_items() {
+        let ndjson = concat!(
+            r#"{"id": "na-1", "title": "THE NATIONAL ASSEMBLY PROCEEDINGS, THURSDAY,  NOVEMBER 26TH,  2026,  AFTERNOON.", "duration": 15581.0, "live_status": "was_live"}"#,
+            "\n",
+            r#"{"id": "live-1", "title": "LIVE NOW", "duration": null, "live_status": "is_live"}"#,
+            "\n",
+            r#"{"id": "upcoming-1", "title": "UPCOMING", "duration": null, "live_status": "is_upcoming"}"#,
+            "\n",
+            r#"{"id": "short-1", "title": "SOME CLIP", "duration": 34.0, "live_status": "not_live"}"#,
+            "\n",
+            r#"{"id": "senate-1", "title": "The Senate Plenary, Thursday  26th November 2026. Afternoon Session", "duration": 14610, "live_status": "was_live"}"#,
+            "\n",
+            "not json at all",
+        );
+
+        let streams = parse_flat_playlist(ndjson);
+        assert_eq!(streams.len(), 2);
+        assert_eq!(streams[0].video_id, "na-1");
+        assert_eq!(streams[0].duration_secs, 15581);
+        assert_eq!(streams[1].video_id, "senate-1");
+        assert_eq!(streams[1].duration_secs, 14610);
     }
 
     #[test]
