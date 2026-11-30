@@ -2,8 +2,9 @@ name: Scheduled Ingestion
 
 # Scrapes parliamentary sittings and members from mzalendo.com and
 # reconciles them into the configured database. Runs roughly every two
-# weeks (the 1st and 15th of each month) at 04:00 UTC — an hour after the
-# enrichment cron so the two never contend.
+# weeks (the 1st and 15th of each month) at 09:00 UTC — clear of the
+# enrichment cron window (03:00 to about 08:00) so the two never contend
+# on the same database.
 #
 # Configuration reuses the enrichment workflow's database secret:
 #   ENRICH_DATABASE_URL  (secret) — the production PostgreSQL connection
@@ -20,7 +21,7 @@ name: Scheduled Ingestion
 
 on:
   schedule:
-    - cron: "0 4 1,15 * *" # 1st and 15th of each month, 04:00 UTC
+    - cron: "0 9 1,15 * *" # 1st and 15th of each month, 09:00 UTC — clear of the 03:00 enrichment window
   workflow_dispatch:
     inputs:
       start_date:
