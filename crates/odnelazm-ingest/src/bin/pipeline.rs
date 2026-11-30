@@ -553,6 +553,14 @@ impl EnrichCmd {
         // recent streams, so older sittings stay pending forever; looping
         // until the pending list empties would never terminate.
         const PENDING_CAP: u32 = 500;
+
+        // Politeness towards YouTube: bot walls (Google /sorry captchas,
+        // yt-dlp "Sign in to confirm you're not a bot") kick in once a
+        // batch hammers watch pages and subtitle endpoints back to back.
+        // The youtube target is a nightly batch; throughput does not matter,
+        // not tripping the wall does.
+        const YOUTUBE_REQUEST_SPACING: std::time::Duration = std::time::Duration::from_millis(2000);
+        const YOUTUBE_FAILURE_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(30);
         let pending = store
             .pending_sittings_without_youtube(PENDING_CAP)
             .await
@@ -585,6 +593,11 @@ impl EnrichCmd {
         let mut no_match = 0u64;
         let mut unverified = 0u64;
         let mut failed = 0u64;
+        // Circuit breaker: once YouTube raises a bot wall, every request
+        // fails and hammering it only entrenches the block. Give up after a
+        // run of consecutive failures and let the next scheduled run retry.
+        let mut consecutive_failures = 0u32;
+        const FAILURE_BREAK: u32 = 10;
         for sitting in &pending {
             let Some(key) = youtube::matcher::SittingKey::from_row(
                 &sitting.house,
@@ -606,15 +619,30 @@ impl EnrichCmd {
                 // candidate. Store the link only if the stream's exact
                 // live start timestamp agrees with the sitting's date and
                 // morning/afternoon session (East Africa Time, UTC+3).
-                let Some(start) = youtube::watch::live_broadcast_start(&client, &stream.video_id)
+                // YouTube rate-limits aggressive scraping with bot walls, so
+                // space the watch-page fetches and cool down after failures.
+                tokio::time::sleep(YOUTUBE_REQUEST_SPACING).await;
+                let watch_result = youtube::watch::live_broadcast_start(&client, &stream.video_id)
                     .await
                     .inspect_err(|e| {
                         failed += 1;
                         log::warn!("youtube: watch page failed for {}: {e}", stream.video_id);
-                    })
-                    .ok()
-                    .flatten()
-                else {
+                    });
+                if watch_result.is_err() {
+                    consecutive_failures += 1;
+                    if consecutive_failures >= FAILURE_BREAK {
+                        log::error!(
+                            "youtube: {consecutive_failures} consecutive failures — \
+                             YouTube has likely raised a bot wall. Stopping this run; \
+                             the next scheduled run retries."
+                        );
+                        break;
+                    }
+                    tokio::time::sleep(YOUTUBE_FAILURE_COOLDOWN).await;
+                } else {
+                    consecutive_failures = 0;
+                }
+                let Some(start) = watch_result.ok().flatten() else {
                     unverified += 1;
                     continue;
                 };
@@ -654,12 +682,26 @@ impl EnrichCmd {
             let segments: Option<Vec<youtube::TranscriptSegment>> = if sitting.needs_link
                 || sitting.needs_transcript
             {
+                tokio::time::sleep(YOUTUBE_REQUEST_SPACING).await;
                 let fetched = match youtube::transcript::fetch_transcript(&watch_url).await {
-                    Ok(segments) => segments,
+                    Ok(segments) => {
+                        consecutive_failures = 0;
+                        segments
+                    }
                     Err(error) => {
                         metrics.counter("youtube_failures", 1, &[("stage", "transcript")]);
                         log::warn!("youtube: transcript failed for {watch_url}: {error}");
                         failed += 1;
+                        consecutive_failures += 1;
+                        if consecutive_failures >= FAILURE_BREAK {
+                            log::error!(
+                                "youtube: {consecutive_failures} consecutive failures — \
+                                 YouTube has likely raised a bot wall. Stopping this run; \
+                                 the next scheduled run retries."
+                            );
+                            break;
+                        }
+                        tokio::time::sleep(YOUTUBE_FAILURE_COOLDOWN).await;
                         // The link always lands, even transcriptless:
                         // the sitting stays pending and the transcript
                         // is retried on a later run.
