@@ -10,11 +10,13 @@
 //! the auto-generated caption tracks, fetched through yt-dlp (YouTube's
 //! timedtext endpoint is pot-gated against scraping contexts).
 
+pub mod align;
 pub mod matcher;
 pub mod stream;
 pub mod transcript;
 pub mod watch;
 
+pub use align::SectionAnchor;
 pub use transcript::TranscriptSegment;
 
 /// A parsed archived stream from the channel's streams page.

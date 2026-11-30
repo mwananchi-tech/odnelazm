@@ -6,7 +6,7 @@ use odnelazm::{DataSource, HansardSitting};
 
 use crate::Result;
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
-use crate::youtube::TranscriptSegment;
+use crate::youtube::{SectionAnchor, TranscriptSegment};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IngestionRunStatus {
@@ -358,13 +358,25 @@ pub struct PendingSittingSummary {
     pub raw_json: serde_json::Value,
 }
 
-/// A sitting row needing a YouTube stream link and/or transcript.
+/// A sitting row needing a YouTube stream link, transcript, and/or section
+/// alignment, newest first. `raw_json` is the sitting's full payload; the
+/// aligner reads its official sections from here.
 #[derive(Debug)]
 pub struct PendingSittingYoutube {
     pub sitting_id: Uuid,
     pub date: NaiveDate,
     pub house: String,
     pub session_type: String,
+    pub raw_json: serde_json::Value,
+    /// True when the stream link is still missing: the sitting needs
+    /// candidate matching, the timestamp gate, and a transcript fetch.
+    pub needs_link: bool,
+    /// True when the transcript text is still missing (implies the link
+    /// landed but captions have not been fetched).
+    pub needs_transcript: bool,
+    /// The stored stream URL when a link already landed, used to fetch the
+    /// transcript without re-running the matcher.
+    pub youtube_url: Option<String>,
 }
 
 #[async_trait]
@@ -497,6 +509,21 @@ pub trait DataStore: Send + Sync {
         youtube_url: &str,
         youtube_transcript: Option<&str>,
         transcript_segments: &[TranscriptSegment],
+    ) -> Result<()>;
+
+    /// Load a sitting's stored transcript segments, for alignment without
+    /// re-fetching.
+    async fn get_sitting_transcript_segments(
+        &self,
+        sitting_id: Uuid,
+    ) -> Result<Vec<TranscriptSegment>>;
+
+    /// Replace a sitting's per-section video timestamps — the alignment of
+    /// its official sections against the caption timeline. Fresh is truth.
+    async fn store_sitting_section_timestamps(
+        &self,
+        sitting_id: Uuid,
+        anchors: &[SectionAnchor],
     ) -> Result<()>;
 }
 
