@@ -535,8 +535,9 @@ impl EnrichCmd {
         log::info!("topic-speakers complete: {total} summaries written");
     }
 
-    /// Link sittings to their archived Parliament live streams on YouTube
-    /// and store the streams' auto-generated transcripts. No LLM involved.
+    /// Link sittings to their archived Parliament live streams on YouTube,
+    /// store the streams' auto-generated transcripts, and align the official
+    /// transcript sections against the caption timeline. No LLM involved.
     async fn run_youtube(&self, store: &PostgresStore, metrics: &dyn MetricsSink) {
         use odnelazm_ingest::youtube;
 
@@ -548,22 +549,6 @@ impl EnrichCmd {
                 process::exit(1);
             });
 
-        log::info!("youtube: scraping the parliament channel's archived streams");
-        let streams = match youtube::stream::scrape_channel(&client).await {
-            Ok(streams) => streams,
-            Err(error) => {
-                log::error!("youtube: channel scrape failed: {error}");
-                metrics.counter("youtube_failures", 1, &[("stage", "channel_scrape")]);
-                return;
-            }
-        };
-        let index = youtube::matcher::index_streams(&streams);
-        log::info!(
-            "youtube: {} archived streams scraped, {} matched to sitting keys",
-            streams.len(),
-            index.len()
-        );
-
         // Single pass, most recent first. The channel page only carries
         // recent streams, so older sittings stay pending forever; looping
         // until the pending list empties would never terminate.
@@ -573,9 +558,30 @@ impl EnrichCmd {
             .await
             .inspect_err(|e| log::error!("{e}"))
             .unwrap_or_default();
+        log::info!("youtube: {} pending sittings scanned", pending.len());
+
+        // The channel scrape is only needed for sittings still missing
+        // their stream link; transcript fetches and alignment reuse the
+        // stored URL.
+        let mut index = std::collections::HashMap::new();
+        if pending.iter().any(|sitting| sitting.needs_link) {
+            log::info!("youtube: scraping the parliament channel's archived streams");
+            match youtube::stream::scrape_channel(&client).await {
+                Ok(streams) => {
+                    log::info!("youtube: {} archived streams scraped", streams.len());
+                    index = youtube::matcher::index_streams(&streams);
+                    log::info!("youtube: {} streams matched to sitting keys", index.len());
+                }
+                Err(error) => {
+                    log::error!("youtube: channel scrape failed: {error}");
+                    metrics.counter("youtube_failures", 1, &[("stage", "channel_scrape")]);
+                }
+            }
+        }
 
         let mut linked = 0u64;
         let mut transcripts = 0u64;
+        let mut aligned = 0u64;
         let mut no_match = 0u64;
         let mut unverified = 0u64;
         let mut failed = 0u64;
@@ -588,90 +594,169 @@ impl EnrichCmd {
                 no_match += 1;
                 continue;
             };
-            let Some(stream) = index.get(&key) else {
-                no_match += 1;
-                continue;
-            };
-            // Deterministic gate: the title match only proposed this
-            // candidate — store the link only if the stream's exact live
-            // start timestamp agrees with the sitting's date and
-            // morning/afternoon session (East Africa Time, UTC+3).
-            let Some(start) = youtube::watch::live_broadcast_start(&client, &stream.video_id)
-                .await
-                .inspect_err(|e| {
-                    failed += 1;
-                    log::warn!("youtube: watch page failed for {}: {e}", stream.video_id);
-                })
-                .ok()
-                .flatten()
-            else {
-                unverified += 1;
-                continue;
-            };
-            let eat = start.with_timezone(&chrono::Utc) + chrono::Duration::hours(3);
-            let started_session = if eat.hour() < 12 {
-                "Morning Sitting"
-            } else {
-                "Afternoon Sitting"
-            };
-            if eat.date_naive() != key.date || started_session != key.session_type {
-                log::warn!(
-                    "youtube: skipping {} {} — title matched but the stream started {} EAT ({})",
+
+            // Resolve the stream URL: match and gate when the link is
+            // missing, otherwise the stored URL.
+            let watch_url: String = if sitting.needs_link {
+                let Some(stream) = index.get(&key) else {
+                    no_match += 1;
+                    continue;
+                };
+                // Deterministic gate: the title match only proposed this
+                // candidate. Store the link only if the stream's exact
+                // live start timestamp agrees with the sitting's date and
+                // morning/afternoon session (East Africa Time, UTC+3).
+                let Some(start) = youtube::watch::live_broadcast_start(&client, &stream.video_id)
+                    .await
+                    .inspect_err(|e| {
+                        failed += 1;
+                        log::warn!("youtube: watch page failed for {}: {e}", stream.video_id);
+                    })
+                    .ok()
+                    .flatten()
+                else {
+                    unverified += 1;
+                    continue;
+                };
+                let eat = start.with_timezone(&chrono::Utc) + chrono::Duration::hours(3);
+                let started_session = if eat.hour() < 12 {
+                    "Morning Sitting"
+                } else {
+                    "Afternoon Sitting"
+                };
+                if eat.date_naive() != key.date || started_session != key.session_type {
+                    log::warn!(
+                        "youtube: skipping {} {} — title matched but the stream started {} EAT ({})",
+                        key.date,
+                        key.session_type,
+                        eat.format("%Y-%m-%d %H:%M"),
+                        stream.watch_url()
+                    );
+                    unverified += 1;
+                    continue;
+                }
+                log::info!(
+                    "youtube: {} {} {} → {}",
                     key.date,
+                    key.house,
                     key.session_type,
-                    eat.format("%Y-%m-%d %H:%M"),
                     stream.watch_url()
                 );
-                unverified += 1;
-                continue;
-            }
-            log::info!(
-                "youtube: {} {} {} → {}",
-                key.date,
-                key.house,
-                key.session_type,
                 stream.watch_url()
-            );
-            let segments = match youtube::transcript::fetch_transcript(&stream.watch_url()).await {
-                Ok(segments) => {
-                    if segments.is_some() {
-                        transcripts += 1;
+            } else if let Some(url) = &sitting.youtube_url {
+                url.clone()
+            } else {
+                continue;
+            };
+
+            // Transcript: fetch when the link or the transcript itself is
+            // missing; otherwise reuse the stored segments.
+            let segments: Option<Vec<youtube::TranscriptSegment>> = if sitting.needs_link
+                || sitting.needs_transcript
+            {
+                let fetched = match youtube::transcript::fetch_transcript(&watch_url).await {
+                    Ok(segments) => segments,
+                    Err(error) => {
+                        metrics.counter("youtube_failures", 1, &[("stage", "transcript")]);
+                        log::warn!("youtube: transcript failed for {watch_url}: {error}");
+                        failed += 1;
+                        // The link always lands, even transcriptless:
+                        // the sitting stays pending and the transcript
+                        // is retried on a later run.
+                        if sitting.needs_link
+                            && store
+                                .store_sitting_youtube(sitting.sitting_id, &watch_url, None, &[])
+                                .await
+                                .is_ok()
+                        {
+                            linked += 1;
+                        }
+                        continue;
                     }
-                    segments
+                };
+                if fetched.is_some() {
+                    transcripts += 1;
                 }
-                Err(error) => {
-                    metrics.counter("youtube_failures", 1, &[("stage", "transcript")]);
-                    log::warn!(
-                        "youtube: transcript failed for {}: {error}",
-                        stream.video_id
+                let transcript_text = fetched
+                    .as_ref()
+                    .map(|segments| youtube::transcript::segments_text(segments));
+                if let Err(error) = store
+                    .store_sitting_youtube(
+                        sitting.sitting_id,
+                        &watch_url,
+                        transcript_text.as_deref(),
+                        fetched.as_deref().unwrap_or_default(),
+                    )
+                    .await
+                {
+                    metrics.counter("youtube_failures", 1, &[("stage", "store")]);
+                    log::error!(
+                        "youtube: store failed for sitting {}: {error}",
+                        sitting.sitting_id
                     );
                     failed += 1;
-                    None
+                    continue;
+                }
+                if sitting.needs_link {
+                    linked += 1;
+                }
+                fetched
+            } else {
+                match store
+                    .get_sitting_transcript_segments(sitting.sitting_id)
+                    .await
+                {
+                    Ok(segments) => (segments.len() > 1).then_some(segments),
+                    Err(error) => {
+                        log::warn!(
+                            "youtube: segment load failed for sitting {}: {error}",
+                            sitting.sitting_id
+                        );
+                        failed += 1;
+                        None
+                    }
                 }
             };
-            // The reading text is derived from the canonical segments; both
-            // land in the same store transaction.
-            let transcript_text = segments
-                .as_ref()
-                .map(|segments| youtube::transcript::segments_text(segments));
+
+            // Align the official sections against whatever segments we
+            // hold, and replace the sitting's section timestamps.
+            let Some(segments) = segments.filter(|segments| segments.len() > 1) else {
+                continue;
+            };
+            let Ok(parsed) =
+                serde_json::from_value::<odnelazm::HansardSitting>(sitting.raw_json.clone())
+            else {
+                failed += 1;
+                continue;
+            };
+            let anchors = youtube::align::align_sitting(&parsed, &segments);
+            if anchors.is_empty() {
+                log::warn!(
+                    "youtube: no section boundaries aligned for {} {}",
+                    key.date,
+                    key.session_type
+                );
+                continue;
+            }
             if let Err(error) = store
-                .store_sitting_youtube(
-                    sitting.sitting_id,
-                    &stream.watch_url(),
-                    transcript_text.as_deref(),
-                    segments.as_deref().unwrap_or_default(),
-                )
+                .store_sitting_section_timestamps(sitting.sitting_id, &anchors)
                 .await
             {
-                metrics.counter("youtube_failures", 1, &[("stage", "store")]);
+                metrics.counter("youtube_failures", 1, &[("stage", "alignment_store")]);
                 log::error!(
-                    "youtube: store failed for sitting {}: {error}",
+                    "youtube: alignment store failed for sitting {}: {error}",
                     sitting.sitting_id
                 );
                 failed += 1;
                 continue;
             }
-            linked += 1;
+            aligned += anchors.len() as u64;
+            log::info!(
+                "youtube: {} {} — {} section timestamps aligned",
+                key.date,
+                key.house,
+                anchors.len()
+            );
         }
         metrics.counter("youtube_streams_linked", linked, &[("target", "youtube")]);
         metrics.counter(
@@ -679,13 +764,18 @@ impl EnrichCmd {
             transcripts,
             &[("target", "youtube")],
         );
+        metrics.counter(
+            "youtube_section_timestamps_aligned",
+            aligned,
+            &[("target", "youtube")],
+        );
         metrics.counter("youtube_no_match", no_match, &[("target", "youtube")]);
         metrics.counter("youtube_unverified", unverified, &[("target", "youtube")]);
         metrics.counter("youtube_failures", failed, &[("target", "youtube")]);
         metrics.flush().await;
         log::info!(
-            "youtube: {linked} linked, {transcripts} transcripts, {no_match} without a stream, \
-             {unverified} unverified, {failed} failed, {} pending scanned",
+            "youtube: {linked} linked, {transcripts} transcripts, {aligned} section timestamps, \
+             {no_match} without a stream, {unverified} unverified, {failed} failed, {} pending scanned",
             pending.len()
         );
     }

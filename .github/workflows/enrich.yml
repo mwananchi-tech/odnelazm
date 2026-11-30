@@ -77,6 +77,11 @@ jobs:
       - name: Build pipeline
         run: cargo build -p odnelazm-ingest --release
 
+      # The youtube enrichment target shells out to yt-dlp for the full
+      # channel listing and caption downloads; runners do not ship it.
+      - name: Install yt-dlp
+        run: python3 -m pip install --quiet --disable-pip-version-check yt-dlp
+
       - name: Run enrichment
         env:
           DATABASE_URL: ${{ secrets.ENRICH_DATABASE_URL }}
