@@ -175,6 +175,12 @@ struct EnrichCmd {
     #[arg(long, default_value_t = 0.3)]
     temperature: f32,
 
+    /// Walk the youtube backlog oldest-first instead of newest-first, so two
+    /// runs can cover it from both ends. One-off for the November 2026
+    /// backfill; the nightly cron only ever needs newest-first.
+    #[arg(long)]
+    oldest_first: bool,
+
     /// Number of items to fetch per DB query
     #[arg(long, default_value_t = 10)]
     batch: u32,
@@ -562,11 +568,19 @@ impl EnrichCmd {
         const YOUTUBE_REQUEST_SPACING: std::time::Duration = std::time::Duration::from_millis(2000);
         const YOUTUBE_FAILURE_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(30);
         let pending = store
-            .pending_sittings_without_youtube(PENDING_CAP)
+            .pending_sittings_without_youtube(PENDING_CAP, self.oldest_first)
             .await
             .inspect_err(|e| log::error!("{e}"))
             .unwrap_or_default();
-        log::info!("youtube: {} pending sittings scanned", pending.len());
+        log::info!(
+            "youtube: {} pending sittings scanned ({})",
+            pending.len(),
+            if self.oldest_first {
+                "oldest-first"
+            } else {
+                "newest-first"
+            }
+        );
 
         // The channel scrape is only needed for sittings still missing
         // their stream link; transcript fetches and alignment reuse the
