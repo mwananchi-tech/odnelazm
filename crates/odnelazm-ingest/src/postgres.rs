@@ -44,6 +44,8 @@ const SITTING_SECTION_TIMESTAMPS_MIGRATION: &str =
     include_str!("../migrations/0022_sitting_section_timestamps.sql");
 #[cfg(test)]
 const MEMBER_COUNTY_MIGRATION: &str = include_str!("../migrations/0023_member_county.sql");
+#[cfg(test)]
+const MEMBER_STANDING_MIGRATION: &str = include_str!("../migrations/0024_member_standing.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -89,6 +91,8 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0022_sitting_section_timestamps.sql"),
     "\n",
     include_str!("../migrations/0023_member_county.sql"),
+    "\n",
+    include_str!("../migrations/0024_member_standing.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -1280,6 +1284,23 @@ impl DataStore for PostgresStore {
         Ok(rows)
     }
 
+    async fn list_all_member_urls(&self) -> Result<Vec<(Uuid, String)>> {
+        let rows: Vec<(Uuid, String)> = sqlx::query_as(
+            r#"
+            SELECT DISTINCT ON (m.id) m.id, ms.source_url
+            FROM members m
+            JOIN member_sources ms ON ms.member_id = m.id
+            JOIN data_sources ds ON ds.id = ms.data_source_id
+            WHERE ds.source_key = 'mzalendo-current'
+            ORDER BY m.id, ms.last_seen_at DESC
+            "#,
+        )
+        .persistent(false)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
+    }
+
     async fn update_member_profile(&self, member_id: Uuid, e: &MemberProfileData) -> Result<()> {
         let positions = serde_json::to_value(&e.positions)?;
         let committees = serde_json::to_value(&e.committees)?;
@@ -1290,12 +1311,17 @@ impl DataStore for PostgresStore {
                 biography          = COALESCE($2, biography),
                 party              = COALESCE($3, party),
                 county             = COALESCE($4, county),
-                positions          = COALESCE($5, positions),
-                committees         = COALESCE($6, committees),
-                speeches_last_year = COALESCE($7, speeches_last_year),
-                speeches_total     = COALESCE($8, speeches_total),
-                bills_total        = COALESCE($9, bills_total)
-            WHERE id = $10
+                status             = COALESCE($5, status),
+                standing_end       = COALESCE($6, standing_end),
+                standing_ended_on  = COALESCE($7, standing_ended_on),
+                standing_note      = COALESCE($8, standing_note),
+                standing_source_url = COALESCE($9, standing_source_url),
+                positions          = COALESCE($10, positions),
+                committees         = COALESCE($11, committees),
+                speeches_last_year = COALESCE($12, speeches_last_year),
+                speeches_total     = COALESCE($13, speeches_total),
+                bills_total        = COALESCE($14, bills_total)
+            WHERE id = $15
             "#,
         )
         .persistent(false)
@@ -1303,6 +1329,11 @@ impl DataStore for PostgresStore {
         .bind(e.biography.as_deref())
         .bind(e.party.as_deref())
         .bind(e.county.as_deref())
+        .bind(e.status.as_deref())
+        .bind(e.standing_end.map(|s| s.as_str()))
+        .bind(e.standing_ended_on)
+        .bind(e.standing_note.as_deref())
+        .bind(e.standing_source_url.as_deref())
         .bind(&positions)
         .bind(&committees)
         .bind(e.speeches_last_year.map(|v| v as i32))
@@ -1882,10 +1913,11 @@ mod tests {
         DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
         FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
         INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
-        MEMBER_COUNTY_MIGRATION, MIGRATIONS, SITTING_PARLIAMENT_MIGRATION,
-        SITTING_SECTION_TIMESTAMPS_MIGRATION, SITTING_TRANSCRIPT_SEGMENTS_MIGRATION,
-        SITTING_YOUTUBE_TRANSCRIPT_MIGRATION, SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION,
-        UPDATE_CANONICAL_MEMBER_SQL, UPDATE_SITTING_SQL,
+        MEMBER_COUNTY_MIGRATION, MEMBER_STANDING_MIGRATION, MIGRATIONS,
+        SITTING_PARLIAMENT_MIGRATION, SITTING_SECTION_TIMESTAMPS_MIGRATION,
+        SITTING_TRANSCRIPT_SEGMENTS_MIGRATION, SITTING_YOUTUBE_TRANSCRIPT_MIGRATION,
+        SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION, UPDATE_CANONICAL_MEMBER_SQL,
+        UPDATE_SITTING_SQL,
     };
 
     #[test]
@@ -1917,11 +1949,13 @@ mod tests {
             .find(SITTING_SECTION_TIMESTAMPS_MIGRATION)
             .unwrap();
         let county_position = MIGRATIONS.find(MEMBER_COUNTY_MIGRATION).unwrap();
+        let standing_position = MIGRATIONS.find(MEMBER_STANDING_MIGRATION).unwrap();
         assert!(speaker_position < youtube_position);
         assert!(youtube_position < segments_position);
         assert!(segments_position < timestamps_position);
         assert!(timestamps_position < county_position);
-        assert!(MIGRATIONS.ends_with(MEMBER_COUNTY_MIGRATION));
+        assert!(county_position < standing_position);
+        assert!(MIGRATIONS.ends_with(MEMBER_STANDING_MIGRATION));
     }
 
     #[test]

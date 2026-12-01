@@ -88,6 +88,7 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `topic-speakers` | One speaker's contributions to a topic | `SummaryContext` + that speaker's concatenated contributions | `topic_speakers.summary` |
 | `sittings` | Full structured summary of a sitting | Full transcript + existing non-AI summary for reference | `sittings.generated_summary` |
 | `youtube` | **No LLM.** Links each sitting to its archived Parliament live stream and stores the stream's auto-generated transcript | — | `sittings.youtube_url`, `sittings.youtube_transcript` |
+| `standings` | **No LLM.** Re-reads every member profile for the "Not currently serving" banner and records why service ended (deceased, resigned, recalled, term ended) with the date and citation | — | `members.standing_end`, `members.standing_ended_on`, `members.standing_note`, `members.standing_source_url` |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
@@ -102,6 +103,20 @@ The sitting summary prompt asks for fixed markdown sections (Bills and Legislati
 3. **Section alignment.** The official transcript's section boundaries are aligned against the caption timeline: each boundary is probed with its opening 12 words and its title, and a probe matches only after the previous boundary's timestamp, walking past occurrences in the sitting summary that enumerates the day's orders. Results land in `sitting_section_timestamps`, which Bunge Hub renders as tap-to-seek chips on section headers. Unmatched boundaries get no chip, never a wrong jump.
 
 Its pending semantics differ from the LLM targets: a sitting stays pending while it lacks a link, a transcript, or alignment, and each pass is a **single scan of the most recent 500 pending sittings** — the loop-until-empty batch shape would never terminate, since the channel covers sittings the database may not have and vice versa. yt-dlp must be on `PATH` (CI installs it per run; locally `brew install yt-dlp`); without it the target degrades to the recent-window HTML listing and link-only enrichment, retried next run.
+
+## The standings target (no LLM)
+
+The member roster only shows who is currently listed, so it cannot explain a
+departure. That fact lives on the profile page: a `p.profile-note` banner with
+a "Not currently serving" badge, a reason sentence, a date, and usually an
+official notice link. `standings` walks **every** stored member profile,
+including those the roster no longer lists, and refreshes those columns.
+
+The `Status` fact is the entry route (Elected or Nominated) and does not change
+when a member leaves; `standing_end` is the exit. Stores are COALESCEd, so a
+member recorded as deceased, resigned, recalled, or term-ended stays that way
+even if a later fetch cannot read the banner. `recalled` exists for Article 104
+recalls; none has happened in the 13th Parliament.
 
 ## Metrics
 

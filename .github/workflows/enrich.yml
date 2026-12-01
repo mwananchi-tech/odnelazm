@@ -51,7 +51,7 @@ on:
       targets:
         description: "Space-separated enrichment targets to run"
         required: false
-        default: "youtube bill-mentions bill-journeys bill-speakers topics topic-speakers sittings"
+        default: "youtube standings bill-mentions bill-journeys bill-speakers topics topic-speakers sittings"
 
 concurrency:
   group: scheduled-enrichment
@@ -107,7 +107,7 @@ jobs:
             echo "::notice::ENRICH_* secrets/variables are not configured; skipping enrichment run."
             exit 0
           fi
-          TARGETS="${{ inputs.targets || 'youtube bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
+          TARGETS="${{ inputs.targets || 'youtube standings bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
           secondary=" ${SECONDARY_TARGETS:-} "
           failed=0
           for target in $TARGETS; do
