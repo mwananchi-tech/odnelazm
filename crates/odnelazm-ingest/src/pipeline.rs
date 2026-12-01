@@ -428,6 +428,92 @@ impl<S: DataStore> IngestPipeline<S> {
         }
         Ok(enriched)
     }
+
+    /// Re-check every stored member's profile for standing facts: deceased,
+    /// resigned, recalled, or term ended. This covers members the roster no
+    /// longer lists, because the exit is recorded only on the profile page.
+    pub async fn ingest_member_standings(&self, concurrency: usize) -> Result<u64> {
+        let run_id = self
+            .store
+            .start_ingestion_run(
+                "mzalendo-current",
+                serde_json::json!({
+                    "operation": "member_standings", "dry_run": self.dry_run,
+                }),
+            )
+            .await?;
+        let members = match self.store.list_all_member_urls().await {
+            Ok(members) => members,
+            Err(error) => {
+                self.store
+                    .finish_ingestion_run(run_id, &failed_before_discovery(&error.to_string()))
+                    .await?;
+                return Err(error);
+            }
+        };
+        log::info!("standings: checking {} member profiles...", members.len());
+        let mut ended = 0u64;
+        let mut run = RunAccumulator {
+            discovered: members.len() as u64,
+            ..Default::default()
+        };
+
+        for chunk in members.chunks(concurrency.max(1)) {
+            let fetches: Vec<_> = chunk
+                .iter()
+                .map(|(id, url)| async move {
+                    let result = self
+                        .scraper
+                        .get_member_profile(&normalise_url(url), false, false)
+                        .await;
+                    (*id, result)
+                })
+                .collect();
+
+            for (member_id, result) in futures::future::join_all(fetches).await {
+                match result {
+                    Ok(profile) => {
+                        if profile.standing_end.is_some() {
+                            ended += 1;
+                        }
+                        let stored = if self.dry_run {
+                            Ok(())
+                        } else {
+                            self.store
+                                .update_member_profile(member_id, &profile.into())
+                                .await
+                        };
+                        match stored {
+                            Ok(()) => run.succeeded += 1,
+                            Err(error) => {
+                                run.record_failure(&member_id.to_string(), "store", &error)
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        run.record_failure(&member_id.to_string(), "fetch_or_parse", &error)
+                    }
+                }
+            }
+        }
+        let incomplete = run.is_incomplete();
+        self.store
+            .finish_ingestion_run(run_id, &run.completion())
+            .await?;
+        log::info!(
+            "standings: {} checked, {} with service ended, {} failed",
+            run.succeeded,
+            ended,
+            run.failed
+        );
+        if incomplete {
+            return Err(crate::IngestError::Incomplete {
+                operation: "member standings".to_owned(),
+                details: format!("{} profile(s) failed", run.failed),
+            });
+        }
+        Ok(ended)
+    }
 }
 
 #[derive(Debug, Default)]

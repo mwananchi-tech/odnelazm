@@ -242,6 +242,7 @@ impl EnrichCmd {
             }
             EnrichTarget::Sittings => self.run_sittings(store, summarizer, metrics).await,
             EnrichTarget::Youtube => self.run_youtube(store, metrics).await,
+            EnrichTarget::Standings => self.run_standings(pipeline).await,
         }
     }
 
@@ -894,6 +895,15 @@ impl EnrichCmd {
         }
         log::info!("sittings complete: {total} summaries written");
     }
+
+    /// Refresh member standing facts from profile pages. Needs no LLM; the
+    /// facts come straight from the markup.
+    async fn run_standings(&self, pipeline: &IngestPipeline<PostgresStore>) {
+        match pipeline.ingest_member_standings(self.concurrency).await {
+            Ok(ended) => log::info!("standings: {ended} member(s) recorded as no longer serving"),
+            Err(error) => log::error!("standings failed: {error}"),
+        }
+    }
 }
 
 #[derive(ValueEnum, Clone)]
@@ -905,6 +915,7 @@ enum EnrichTarget {
     TopicSpeakers,
     Sittings,
     Youtube,
+    Standings,
 }
 
 impl Display for EnrichTarget {
@@ -917,6 +928,7 @@ impl Display for EnrichTarget {
             Self::TopicSpeakers => write!(f, "topic-speakers"),
             Self::Sittings => write!(f, "sittings"),
             Self::Youtube => write!(f, "youtube"),
+            Self::Standings => write!(f, "standings"),
         }
     }
 }

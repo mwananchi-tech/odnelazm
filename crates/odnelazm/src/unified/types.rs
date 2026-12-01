@@ -28,7 +28,9 @@ pub struct SittingListOptions {
     pub offset: Option<usize>,
 }
 
-pub use crate::current::types::{Bill, Member, MemberProfile, ParliamentaryActivity, VoteRecord};
+pub use crate::current::types::{
+    Bill, Member, MemberProfile, ParliamentaryActivity, StandingEnd, VoteRecord,
+};
 pub use crate::types::House;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
