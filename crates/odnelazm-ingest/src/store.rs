@@ -299,8 +299,12 @@ fn county_from_segment(segment: &str) -> Option<String> {
             .strip_suffix("county")
             .or_else(|| trimmed.strip_suffix("County"))?
             .trim();
-        // The county is the last word before the suffix: "… for Nairobi".
-        let county = before.rsplit_once(' ').map(|(_, c)| c).unwrap_or(before);
+        // Drop the role prefix, keeping multi-word counties intact:
+        // "Senator for Homa Bay" → "Homa Bay"; a bare "Meru" has no prefix.
+        let county = before
+            .rsplit_once(" for ")
+            .map(|(_, c)| c.trim())
+            .unwrap_or(before);
         return (!county.is_empty()).then(|| {
             // Normalise "meru" back to title case the way the profile
             // pages spell it: first letter uppercase, rest as-is.
@@ -766,6 +770,22 @@ mod tests {
         assert_eq!(
             county_from_constituency("Majority Leader · Kericho county"),
             Some("Kericho".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Senator for Homa Bay county"),
+            Some("Homa Bay".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Senator for Tharaka Nithi county"),
+            Some("Tharaka Nithi".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Senator for Elgeyo Marakwet county"),
+            Some("Elgeyo Marakwet".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Meru county"),
+            Some("Meru".to_owned())
         );
         assert_eq!(
             county_from_constituency("MP for Banissa constituency"),
