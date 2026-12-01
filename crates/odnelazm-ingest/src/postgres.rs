@@ -42,6 +42,8 @@ const SITTING_TRANSCRIPT_SEGMENTS_MIGRATION: &str =
 #[cfg(test)]
 const SITTING_SECTION_TIMESTAMPS_MIGRATION: &str =
     include_str!("../migrations/0022_sitting_section_timestamps.sql");
+#[cfg(test)]
+const MEMBER_COUNTY_MIGRATION: &str = include_str!("../migrations/0023_member_county.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -85,6 +87,8 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0021_sitting_transcript_segments.sql"),
     "\n",
     include_str!("../migrations/0022_sitting_section_timestamps.sql"),
+    "\n",
+    include_str!("../migrations/0023_member_county.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -150,8 +154,9 @@ const UPDATE_CANONICAL_MEMBER_SQL: &str = r#"
     UPDATE members SET
         name         = $1,
         role         = COALESCE($2, role),
-        constituency = COALESCE($3, constituency)
-    WHERE id = $4
+        constituency = COALESCE($3, constituency),
+        county       = COALESCE($4, county)
+    WHERE id = $5
 "#;
 
 const INSERT_MEMBER_SOURCE_SQL: &str = r#"
@@ -1198,6 +1203,7 @@ impl DataStore for PostgresStore {
             .bind(&member.name)
             .bind(member.role.as_deref())
             .bind(member.constituency.as_deref())
+            .bind(member.county.as_deref())
             .bind(member_id)
             .execute(&mut *tx)
             .await?;
@@ -1207,6 +1213,7 @@ impl DataStore for PostgresStore {
             "parliament": member.parliament,
             "role": member.role,
             "constituency": member.constituency,
+            "county": member.county,
         });
         if let Some(source_id) = member_source_id {
             sqlx::query(
@@ -1282,18 +1289,20 @@ impl DataStore for PostgresStore {
                 photo_url          = COALESCE($1, photo_url),
                 biography          = COALESCE($2, biography),
                 party              = COALESCE($3, party),
-                positions          = COALESCE($4, positions),
-                committees         = COALESCE($5, committees),
-                speeches_last_year = COALESCE($6, speeches_last_year),
-                speeches_total     = COALESCE($7, speeches_total),
-                bills_total        = COALESCE($8, bills_total)
-            WHERE id = $9
+                county             = COALESCE($4, county),
+                positions          = COALESCE($5, positions),
+                committees         = COALESCE($6, committees),
+                speeches_last_year = COALESCE($7, speeches_last_year),
+                speeches_total     = COALESCE($8, speeches_total),
+                bills_total        = COALESCE($9, bills_total)
+            WHERE id = $10
             "#,
         )
         .persistent(false)
         .bind(e.photo_url.as_deref())
         .bind(e.biography.as_deref())
         .bind(e.party.as_deref())
+        .bind(e.county.as_deref())
         .bind(&positions)
         .bind(&committees)
         .bind(e.speeches_last_year.map(|v| v as i32))
@@ -1871,10 +1880,10 @@ mod tests {
         DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
         FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
         INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
-        MIGRATIONS, SITTING_PARLIAMENT_MIGRATION, SITTING_SECTION_TIMESTAMPS_MIGRATION,
-        SITTING_TRANSCRIPT_SEGMENTS_MIGRATION, SITTING_YOUTUBE_TRANSCRIPT_MIGRATION,
-        SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION, UPDATE_CANONICAL_MEMBER_SQL,
-        UPDATE_SITTING_SQL,
+        MEMBER_COUNTY_MIGRATION, MIGRATIONS, SITTING_PARLIAMENT_MIGRATION,
+        SITTING_SECTION_TIMESTAMPS_MIGRATION, SITTING_TRANSCRIPT_SEGMENTS_MIGRATION,
+        SITTING_YOUTUBE_TRANSCRIPT_MIGRATION, SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION,
+        UPDATE_CANONICAL_MEMBER_SQL, UPDATE_SITTING_SQL,
     };
 
     #[test]
@@ -1894,6 +1903,7 @@ mod tests {
         assert!(MIGRATIONS.contains(SITTING_YOUTUBE_TRANSCRIPT_MIGRATION));
         assert!(MIGRATIONS.contains(SITTING_TRANSCRIPT_SEGMENTS_MIGRATION));
         assert!(MIGRATIONS.contains(SITTING_SECTION_TIMESTAMPS_MIGRATION));
+        assert!(MIGRATIONS.contains(MEMBER_COUNTY_MIGRATION));
         let speaker_position = MIGRATIONS.find(SPEAKER_CONTEXT_MIGRATION).unwrap();
         let youtube_position = MIGRATIONS
             .find(SITTING_YOUTUBE_TRANSCRIPT_MIGRATION)
@@ -1904,10 +1914,12 @@ mod tests {
         let timestamps_position = MIGRATIONS
             .find(SITTING_SECTION_TIMESTAMPS_MIGRATION)
             .unwrap();
+        let county_position = MIGRATIONS.find(MEMBER_COUNTY_MIGRATION).unwrap();
         assert!(speaker_position < youtube_position);
         assert!(youtube_position < segments_position);
         assert!(segments_position < timestamps_position);
-        assert!(MIGRATIONS.ends_with(SITTING_SECTION_TIMESTAMPS_MIGRATION));
+        assert!(timestamps_position < county_position);
+        assert!(MIGRATIONS.ends_with(MEMBER_COUNTY_MIGRATION));
     }
 
     #[test]
@@ -2023,7 +2035,7 @@ mod tests {
 
     #[test]
     fn member_match_updates_preserve_uuid_url_and_profile_enrichment() {
-        assert!(UPDATE_CANONICAL_MEMBER_SQL.contains("WHERE id = $4"));
+        assert!(UPDATE_CANONICAL_MEMBER_SQL.contains("WHERE id = $5"));
         for protected_column in [
             "url",
             "photo_url",

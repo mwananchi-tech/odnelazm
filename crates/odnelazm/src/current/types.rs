@@ -99,6 +99,10 @@ pub struct MemberProfile {
     pub position_type: Option<String>,
     pub positions: Vec<String>,
     pub party: Option<String>,
+    /// The member's county, from the profile page's County fact. Present
+    /// for constituency MPs; senators and women reps represent a county
+    /// directly, so theirs comes from the listing string at import time.
+    pub county: Option<String>,
     pub committees: Vec<String>,
     pub speeches_last_year: Option<u32>,
     pub speeches_total: Option<u32>,

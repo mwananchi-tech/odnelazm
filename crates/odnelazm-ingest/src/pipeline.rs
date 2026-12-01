@@ -12,6 +12,7 @@ use crate::{
     metrics::MetricsSink,
     store::{
         DataStore, IngestionRunCompletion, IngestionRunStatus, MemberRecord, SittingSourceIdentity,
+        county_from_constituency,
     },
     summarize::Summarizer,
 };
@@ -313,6 +314,10 @@ impl<S: DataStore> IngestPipeline<S> {
                         parliament: parliament.to_string(),
                         role: member.role.clone(),
                         constituency: member.constituency.clone(),
+                        county: member
+                            .constituency
+                            .as_deref()
+                            .and_then(county_from_constituency),
                     })
                     .await
             };

@@ -629,6 +629,55 @@ pub fn parse_member_list(html: &str, house: House) -> Result<Vec<Member>, ParseE
     }
 }
 
+/// Read a value from the redesigned profile's hero facts block, where each
+/// div.fact pairs a span.fact__label with a span.fact__value ("County" →
+/// "Nairobi", "Party" → "United Democratic Alliance").
+fn fact_value(document: &Html, label: &str) -> Option<String> {
+    let fact_sel = Selector::parse("div.fact").expect("invalid fact selector");
+    let label_sel = Selector::parse("span.fact__label").expect("invalid fact label selector");
+    let value_sel = Selector::parse("span.fact__value").expect("invalid fact value selector");
+    document
+        .select(&fact_sel)
+        .find(|fact| {
+            fact.select(&label_sel)
+                .any(|l| elem_text(l).trim() == label)
+        })
+        .and_then(|fact| {
+            fact.select(&value_sel)
+                .next()
+                .map(|v| normalize_whitespace(&elem_text(v)))
+        })
+        .filter(|s| !s.is_empty())
+}
+
+/// Build a biography from the redesigned page's structured background
+/// blocks: each div.bg-block is a headed list ("Education", "Career &
+/// Experience") of entries.
+fn synthesize_background(document: &Html) -> Option<String> {
+    let block_sel = Selector::parse("div.bg-block").expect("invalid bg-block selector");
+    let heading_sel =
+        Selector::parse("h3.bg-block__heading").expect("invalid bg-block heading selector");
+    let item_sel = Selector::parse("li").expect("invalid bg-block item selector");
+
+    let mut sections = Vec::new();
+    for block in document.select(&block_sel) {
+        let heading = block
+            .select(&heading_sel)
+            .next()
+            .map(|e| normalize_whitespace(&elem_text(e)))
+            .filter(|s| !s.is_empty());
+        let items: Vec<String> = block
+            .select(&item_sel)
+            .map(|e| normalize_whitespace(&elem_text(e)))
+            .filter(|s| !s.is_empty())
+            .collect();
+        if let Some(heading) = heading.filter(|_| !items.is_empty()) {
+            sections.push(format!("{heading}: {}", items.join("; ")));
+        }
+    }
+    (!sections.is_empty()).then(|| sections.join(". "))
+}
+
 pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, ParseError> {
     let document = Html::parse_document(html);
 
@@ -639,7 +688,11 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
         .ok_or_else(|| ParseError::UrlParse("Could not extract slug from URL".to_string()))?
         .to_string();
 
-    let name_sel = Selector::parse("h1.page-heading")?;
+    // mzalendo redesigned the member profile page: the current layout wraps
+    // the name in h1.profile-hero__name, older captures in h1.page-heading.
+    // A page carries exactly one of the two, so one combined selector
+    // covers both layouts.
+    let name_sel = Selector::parse("h1.profile-hero__name, h1.page-heading")?;
     let name = document
         .select(&name_sel)
         .next()
@@ -647,35 +700,43 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
         .ok_or_else(|| ParseError::MissingField("member name".to_string()))?;
 
     let bio_sel = Selector::parse("section.member-biography div.biography-content")?;
-    let biography = document
+    let prose_biography = document
         .select(&bio_sel)
         .next()
         .map(|e| normalize_whitespace(&elem_text(e)))
         .filter(|s| !s.is_empty());
+    // The redesigned page replaced the prose biography with structured
+    // "Official Background" blocks (education, career); synthesise the
+    // biography from those so member pages keep a background blurb.
+    let biography = prose_biography.or_else(|| synthesize_background(&document));
 
-    let position_type_sel = Selector::parse("h2.assembly-entry")?;
+    // The redesigned page states the house in a hero eyebrow; older
+    // captures use an h2.assembly-entry.
+    let position_type_sel = Selector::parse("p.profile-hero__eyebrow, h2.assembly-entry")?;
     let position_type = document
         .select(&position_type_sel)
         .next()
         .map(|e| normalize_whitespace(&elem_text(e)))
         .filter(|s| !s.is_empty());
 
-    let photo_sel = Selector::parse("img.member-list--image")?;
+    let photo_sel = Selector::parse("div.profile-hero__photo img, img.member-list--image")?;
     let photo_url = document
         .select(&photo_sel)
         .next()
         .and_then(|e| e.value().attr("src"))
         .map(str::to_string);
 
-    let header_two_sel = Selector::parse("h2.header-two")?;
+    let header_two_sel = Selector::parse("h2.header-two, h2.section-heading")?;
     let parties_heading_sel = Selector::parse("h2.header-two, h2.header-three")?;
     let p_sel = Selector::parse("p")?;
 
-    // XXX: (positions) collect all p under "CURRENT POSITIONS" h2.header-two,
+    // XXX: (positions) collect all p under the "Current Positions" heading,
     // handling both NA (wrapped in div.position-section) and Senate (direct p.elected-post siblings).
+    // The match is case-insensitive: older captures shout the heading, the
+    // redesigned page uses title case.
     let positions: Vec<String> = document
         .select(&header_two_sel)
-        .find(|h| elem_text(*h).contains("CURRENT POSITIONS"))
+        .find(|h| elem_text(*h).to_uppercase().contains("CURRENT POSITIONS"))
         .map(|h| {
             let mut results = Vec::new();
             for sibling in h.next_siblings().filter_map(ElementRef::wrap) {
@@ -706,28 +767,65 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
         })
         .unwrap_or_default();
 
-    // XXX: (party) first p.elected-post that follows the "Parties and Coalitions" heading
-    let party = document
-        .select(&parties_heading_sel)
-        .find(|h| elem_text(*h).contains("Parties"))
-        .and_then(|h| {
-            h.next_siblings().filter_map(ElementRef::wrap).find(|e| {
-                e.value().name() == "p"
-                    && e.value()
-                        .attr("class")
-                        .unwrap_or_default()
-                        .contains("elected-post")
+    // The redesigned page carries party in the hero facts block; older
+    // captures state it in a p.elected-post after the parties heading.
+    let party = match fact_value(&document, "Party") {
+        Some(party) => Some(party),
+        None => document
+            .select(&parties_heading_sel)
+            .find(|h| elem_text(*h).contains("Parties"))
+            .and_then(|h| {
+                h.next_siblings().filter_map(ElementRef::wrap).find(|e| {
+                    e.value().name() == "p"
+                        && e.value()
+                            .attr("class")
+                            .unwrap_or_default()
+                            .contains("elected-post")
+                })
             })
-        })
-        .map(|e| normalize_whitespace(&elem_text(e)))
-        .filter(|s| !s.is_empty());
+            .map(|e| normalize_whitespace(&elem_text(e)))
+            .filter(|s| !s.is_empty()),
+    };
+
+    // The profile's "County" fact: present for constituency MPs. Senators
+    // and women reps represent a county directly, so theirs is derived
+    // from the listing string at import time instead.
+    let county = fact_value(&document, "County");
 
     let committee_sel = Selector::parse("li.committee-item")?;
+    // The redesigned page reuses li.committee-item inside the biography's
+    // education list, so committees must be scoped to the "Committee
+    // Membership" card. Older captures have a single global list.
     let committees = document
-        .select(&committee_sel)
-        .map(|e| normalize_whitespace(&elem_text(e)))
-        .filter(|s| !s.is_empty())
-        .collect();
+        .select(&header_two_sel)
+        .find(|h| {
+            elem_text(*h)
+                .to_uppercase()
+                .contains("COMMITTEE MEMBERSHIP")
+        })
+        .map(|h| {
+            let mut results = Vec::new();
+            for sibling in h.next_siblings().filter_map(ElementRef::wrap) {
+                if sibling.value().name() == "h2" {
+                    break;
+                }
+                results.extend(
+                    sibling
+                        .select(&committee_sel)
+                        .map(|e| normalize_whitespace(&elem_text(e)))
+                        .filter(|s| !s.is_empty()),
+                );
+            }
+            results
+        })
+        .filter(|scoped| !scoped.is_empty())
+        .unwrap_or_else(|| {
+            document
+                .select(&committee_sel)
+                .map(|e| normalize_whitespace(&elem_text(e)))
+                .filter(|s| !s.is_empty())
+                .collect()
+        });
 
     let activity_sel = Selector::parse("div.activity-section p, p.activity-totals")?;
     let (speeches_last_year, speeches_total) = document
@@ -777,6 +875,7 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
         position_type,
         positions,
         party,
+        county,
         committees,
         speeches_last_year,
         speeches_total,
@@ -1077,8 +1176,51 @@ mod tests {
             !profile.voting_patterns.is_empty(),
             "Should have voting records"
         );
+        // No facts block on this fixture, so the profile-level county stays
+        // None; county-wide members get theirs from the listing string.
+        assert_eq!(profile.county, None);
 
         println!("{:#?}", profile);
+    }
+
+    #[test]
+    fn test_parse_member_profile_redesigned_format() {
+        let html =
+            fs::read_to_string("fixtures/current/Mejjadonk_Benjamin_Gathiru_with_county_fact")
+                .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/mps-performance/national-assembly/13th-parliament/mejjadonk-benjamin-gathiru/";
+
+        let profile = parse_member_profile(&html, url).expect("Failed to parse member profile");
+
+        assert_eq!(profile.name, "Mejjadonk Benjamin Gathiru");
+        assert_eq!(profile.county.as_deref(), Some("Nairobi"));
+        assert_eq!(profile.party.as_deref(), Some("United Democratic Alliance"));
+        assert!(profile.photo_url.is_some(), "Should have photo");
+        assert!(!profile.positions.is_empty(), "Should have positions");
+        assert!(
+            profile
+                .positions
+                .iter()
+                .any(|p| p.contains("13th Parliament"))
+        );
+        // Committee scoping must skip the biography's education list, which
+        // reuses the same li.committee-item markup.
+        assert_eq!(
+            profile.committees,
+            vec!["Member of the Constitutional Implementation Oversight committee."]
+        );
+        let biography = profile.biography.expect("Should synthesise background");
+        assert!(biography.contains("Education:"));
+        assert!(biography.contains("Career & Experience:"));
+        assert_eq!(profile.speeches_last_year, Some(2));
+        assert_eq!(profile.speeches_total, Some(14));
+        assert_eq!(profile.bills_total, Some(2));
+        assert!(!profile.bills.is_empty(), "Should have bills");
+        assert!(
+            !profile.voting_patterns.is_empty(),
+            "Should have voting records"
+        );
+        assert!(!profile.activity.is_empty(), "Should have activity");
     }
 
     #[test]

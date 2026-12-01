@@ -176,6 +176,11 @@ pub struct MemberRecord {
     pub parliament: String,
     pub role: Option<String>,
     pub constituency: Option<String>,
+    /// The member's county, derived from the listing constituency string
+    /// for senators and women reps ("Senator for Nairobi county" →
+    /// "Nairobi"); None for constituency MPs, whose county comes from the
+    /// profile import instead.
+    pub county: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,6 +248,8 @@ pub struct MemberProfileData {
     pub photo_url: Option<String>,
     pub biography: Option<String>,
     pub party: Option<String>,
+    /// The County fact from the profile page, present for constituency MPs.
+    pub county: Option<String>,
     pub positions: Vec<String>,
     pub committees: Vec<String>,
     pub speeches_last_year: Option<u32>,
@@ -262,6 +269,7 @@ impl From<odnelazm::MemberProfile> for MemberProfileData {
             }),
             biography: p.biography,
             party: p.party,
+            county: p.county,
             positions: p.positions,
             committees: p.committees,
             speeches_last_year: p.speeches_last_year,
@@ -269,6 +277,51 @@ impl From<odnelazm::MemberProfile> for MemberProfileData {
             bills_total: p.bills_total,
         }
     }
+}
+
+/// Derive the county from a listing constituency string for members who
+/// represent a whole county: senators ("Senator for Nairobi county") and
+/// women reps ("Woman Representative for Uasin Gishu"). Leaders' strings
+/// carry a role prefix separated by "·" ("Deputy Speaker · Meru county"),
+/// so each segment is tried. Returns None for constituency MPs
+/// ("MP for Banissa constituency").
+pub fn county_from_constituency(constituency: &str) -> Option<String> {
+    constituency.split('·').find_map(county_from_segment)
+}
+
+fn county_from_segment(segment: &str) -> Option<String> {
+    let trimmed = segment.trim();
+    let upper = trimmed.to_uppercase();
+
+    // "Senator for Nairobi county" / "Meru county"
+    if upper.ends_with("COUNTY") {
+        let before = trimmed
+            .strip_suffix("county")
+            .or_else(|| trimmed.strip_suffix("County"))?
+            .trim();
+        // The county is the last word before the suffix: "… for Nairobi".
+        let county = before.rsplit_once(' ').map(|(_, c)| c).unwrap_or(before);
+        return (!county.is_empty()).then(|| {
+            // Normalise "meru" back to title case the way the profile
+            // pages spell it: first letter uppercase, rest as-is.
+            let mut chars = county.chars();
+            match chars.next() {
+                None => county.to_owned(),
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+            }
+        });
+    }
+
+    // "Woman Representative for Nairobi" / "Woman Rep for Migori"
+    if upper.starts_with("WOMAN RE") {
+        return trimmed
+            .split_once(" for ")
+            .map(|(_, county)| county.trim())
+            .filter(|county| !county.is_empty())
+            .map(str::to_owned);
+    }
+
+    None
 }
 
 /// A (bill_mention, speaker) pair that has contribution text but no summary yet.
@@ -533,7 +586,7 @@ mod tests {
 
     use super::{
         IngestionRunCompletion, IngestionRunStatus, MemberSourceIdentity, SittingSourceIdentity,
-        normalize_member_name,
+        county_from_constituency, normalize_member_name,
     };
 
     fn completion(status: IngestionRunStatus) -> IngestionRunCompletion {
@@ -694,5 +747,33 @@ mod tests {
         );
 
         assert_eq!(identity.external_key, None);
+    }
+
+    #[test]
+    fn county_derives_from_senator_and_woman_rep_strings() {
+        assert_eq!(
+            county_from_constituency("Senator for Nairobi county"),
+            Some("Nairobi".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Deputy Speaker · Woman Representative for Uasin Gishu"),
+            Some("Uasin Gishu".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Woman Representative for Migori"),
+            Some("Migori".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("Majority Leader · Kericho county"),
+            Some("Kericho".to_owned())
+        );
+        assert_eq!(
+            county_from_constituency("MP for Banissa constituency"),
+            None
+        );
+        assert_eq!(
+            county_from_constituency("MNA for Isiolo South constituency"),
+            None
+        );
     }
 }
