@@ -550,10 +550,15 @@ pub trait DataStore: Send + Sync {
     /* YouTube enrichment */
 
     /// Sittings from the current source that still lack a YouTube stream
-    /// link and/or transcript, most recent first.
+    /// link and/or transcript, ordered most recent first — unless
+    /// `oldest_first` is set. That direction exists so two runs can cover
+    /// one backlog from both ends (see the `--oldest-first` flag in the
+    /// pipeline binary); it is a one-off backfill lever, not a steady-state
+    /// need.
     async fn pending_sittings_without_youtube(
         &self,
         limit: u32,
+        oldest_first: bool,
     ) -> Result<Vec<PendingSittingYoutube>>;
 
     /// Link a sitting to its archived stream, store the flattened transcript

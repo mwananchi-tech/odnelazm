@@ -175,6 +175,24 @@ struct EnrichCmd {
     #[arg(long, default_value_t = 0.3)]
     temperature: f32,
 
+    /// Process the pending sittings oldest-first instead of newest-first
+    /// (youtube target only).
+    ///
+    /// A one-off operational lever from the November 2026 backlog backfill,
+    /// kept because it is cheap: the nightly CI runners were bot-walled by
+    /// YouTube, so the backlog was cleared from a home IP instead, with two
+    /// runs covering it from both ends — one newest-first, one oldest-first —
+    /// so they meet in the middle instead of racing through the same rows
+    /// in lockstep. Per-run politeness (spacing, cooldowns, circuit
+    /// breaker) is unchanged; the pair simply halves wall-clock time at the
+    /// cost of doubling the aggregate request rate from the one IP.
+    ///
+    /// Once the backlog is clear the nightly cron only ever needs
+    /// newest-first trickle. If this flag has gone quiet by the time you
+    /// read this, it is safe to retire.
+    #[arg(long)]
+    oldest_first: bool,
+
     /// Number of items to fetch per DB query
     #[arg(long, default_value_t = 10)]
     batch: u32,
@@ -562,11 +580,19 @@ impl EnrichCmd {
         const YOUTUBE_REQUEST_SPACING: std::time::Duration = std::time::Duration::from_millis(2000);
         const YOUTUBE_FAILURE_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(30);
         let pending = store
-            .pending_sittings_without_youtube(PENDING_CAP)
+            .pending_sittings_without_youtube(PENDING_CAP, self.oldest_first)
             .await
             .inspect_err(|e| log::error!("{e}"))
             .unwrap_or_default();
-        log::info!("youtube: {} pending sittings scanned", pending.len());
+        log::info!(
+            "youtube: {} pending sittings scanned ({})",
+            pending.len(),
+            if self.oldest_first {
+                "oldest-first"
+            } else {
+                "newest-first"
+            }
+        );
 
         // The channel scrape is only needed for sittings still missing
         // their stream link; transcript fetches and alignment reuse the

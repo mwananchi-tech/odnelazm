@@ -1686,6 +1686,7 @@ impl DataStore for PostgresStore {
     async fn pending_sittings_without_youtube(
         &self,
         limit: u32,
+        oldest_first: bool,
     ) -> Result<Vec<PendingSittingYoutube>> {
         let rows = sqlx::query_as::<
             _,
@@ -1699,7 +1700,7 @@ impl DataStore for PostgresStore {
                 bool,
                 Option<String>,
             ),
-        >(
+        >(&format!(
             r#"
             SELECT id, date, house, session_type, raw_json,
                    youtube_url IS NULL AS needs_link,
@@ -1712,10 +1713,11 @@ impl DataStore for PostgresStore {
                                   WHERE sst.sitting_id = sittings.id))
               AND trim(split_part(session_type, '·', 1)) IN ('Morning Sitting', 'Afternoon Sitting')
               AND source = 'https://mzalendo.com'
-            ORDER BY date DESC
+            ORDER BY date {}
             LIMIT $1
             "#,
-        )
+            if oldest_first { "ASC" } else { "DESC" },
+        ))
         .persistent(false)
         .bind(limit as i32)
         .fetch_all(&self.pool)
