@@ -104,6 +104,7 @@ async fn sitting_reconciliation_links_speakers_without_member_import() {
             parliament: "13th-parliament".into(),
             role: None,
             constituency: None,
+            county: None,
         })
         .await
         .unwrap();
@@ -116,6 +117,7 @@ async fn sitting_reconciliation_links_speakers_without_member_import() {
             parliament: "13th-parliament".into(),
             role: None,
             constituency: None,
+            county: None,
         })
         .await
         .unwrap();
@@ -143,6 +145,7 @@ async fn sitting_reconciliation_links_speakers_without_member_import() {
             parliament: "13th-parliament".into(),
             role: None,
             constituency: None,
+            county: None,
         })
         .await
         .unwrap();
