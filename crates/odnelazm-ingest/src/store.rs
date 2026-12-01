@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use chrono::NaiveDate;
 use uuid::Uuid;
 
-use odnelazm::{DataSource, HansardSitting};
+use odnelazm::{DataSource, HansardSitting, StandingEnd};
 
 use crate::Result;
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
@@ -250,6 +250,13 @@ pub struct MemberProfileData {
     pub party: Option<String>,
     /// The County fact from the profile page, present for constituency MPs.
     pub county: Option<String>,
+    /// How the member entered: Elected or Nominated.
+    pub status: Option<String>,
+    /// Why service ended, when it has (deceased, resigned, recalled, ...).
+    pub standing_end: Option<StandingEnd>,
+    pub standing_ended_on: Option<NaiveDate>,
+    pub standing_note: Option<String>,
+    pub standing_source_url: Option<String>,
     pub positions: Vec<String>,
     pub committees: Vec<String>,
     pub speeches_last_year: Option<u32>,
@@ -270,6 +277,11 @@ impl From<odnelazm::MemberProfile> for MemberProfileData {
             biography: p.biography,
             party: p.party,
             county: p.county,
+            status: p.status,
+            standing_end: p.standing_end,
+            standing_ended_on: p.standing_ended_on,
+            standing_note: p.standing_note,
+            standing_source_url: p.standing_source_url,
             positions: p.positions,
             committees: p.committees,
             speeches_last_year: p.speeches_last_year,
@@ -470,6 +482,11 @@ pub trait DataStore: Send + Sync {
 
     /// Return all (id, url) pairs for stored members: used by the profile import pass.
     async fn list_member_urls(&self) -> Result<Vec<(Uuid, String)>>;
+
+    /// Every member's profile URL, newest source first, regardless of whether
+    /// they appeared in the latest roster. Standing checks need the members
+    /// who already left the House, and the roster no longer lists them.
+    async fn list_all_member_urls(&self) -> Result<Vec<(Uuid, String)>>;
 
     /// Enrich an existing member row with profile-page data.
     async fn update_member_profile(

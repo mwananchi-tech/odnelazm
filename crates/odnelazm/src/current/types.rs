@@ -89,6 +89,34 @@ pub struct ParliamentaryActivity {
     pub url: String,
 }
 
+/// Why a member's service in the current Parliament ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StandingEnd {
+    /// Died in office.
+    Deceased,
+    /// Stepped down, usually to take an executive appointment.
+    Resigned,
+    /// Removed by a recall petition under Article 104. No 13th Parliament
+    /// member has been recalled; the variant is here so the mapping is
+    /// ready if one ever is.
+    Recalled,
+    /// Left for a reason mzalendo does not record.
+    TermEnded,
+}
+
+impl StandingEnd {
+    /// Stable snake_case label used in the database and the API.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Deceased => "deceased",
+            Self::Resigned => "resigned",
+            Self::Recalled => "recalled",
+            Self::TermEnded => "term_ended",
+        }
+    }
+}
+
 // TODO: verify validity of counts to actual length of parsed data
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemberProfile {
@@ -103,6 +131,17 @@ pub struct MemberProfile {
     /// for constituency MPs; senators and women reps represent a county
     /// directly, so theirs comes from the listing string at import time.
     pub county: Option<String>,
+    /// How the member entered the House: Elected or Nominated.
+    pub status: Option<String>,
+    /// Why the member's service in this Parliament ended, when it has. The
+    /// profile's note banner is the only place mzalendo records exits.
+    pub standing_end: Option<StandingEnd>,
+    /// The date mzalendo gives for the end of service.
+    pub standing_ended_on: Option<NaiveDate>,
+    /// The note sentence verbatim, kept for audit.
+    pub standing_note: Option<String>,
+    /// Citation mzalendo links for the exit (usually an official notice).
+    pub standing_source_url: Option<String>,
     pub committees: Vec<String>,
     pub speeches_last_year: Option<u32>,
     pub speeches_total: Option<u32>,

@@ -36,7 +36,7 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
 
 .PHONY: build check fmt sync-types ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
-        enrich-youtube enrich-all db-pull db-push metrics-up metrics-down metrics-logs
+        enrich-youtube enrich-standings enrich-all db-pull db-push metrics-up metrics-down metrics-logs
 
 build:
 	cargo build -p odnelazm-ingest --release
@@ -120,7 +120,12 @@ enrich-sittings: build
 enrich-youtube: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich youtube
 
-enrich-all: enrich-youtube enrich-bill-mentions enrich-bill-journeys \
+# Member standing facts (deceased, resigned, recalled, term ended) come from
+# profile pages, so this target needs no LLM. It covers departed members too.
+enrich-standings: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich standings --concurrency $(CONCURRENCY)
+
+enrich-all: enrich-youtube enrich-standings enrich-bill-mentions enrich-bill-journeys \
             enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings
 
 ## DB sync

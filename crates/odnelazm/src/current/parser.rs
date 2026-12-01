@@ -6,7 +6,7 @@ use scraper::{ElementRef, Html, Selector, error::SelectorErrorKind};
 
 use super::types::{
     Bill, HansardListing, HansardListingKind, House, Member, MemberProfile, ParliamentaryActivity,
-    VoteRecord,
+    StandingEnd, VoteRecord,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -39,6 +39,11 @@ static RE_SPEECHES: LazyLock<Regex> = LazyLock::new(|| {
 
 static RE_BILLS_TOTAL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"has sponsored\D+(\d+)\D+bill").expect("invalid regex: bills total")
+});
+
+/// The date in a profile's standing note ("died on 30 April 2025").
+static RE_STANDING_DATE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4})").expect("invalid regex: standing date")
 });
 
 static RE_ACTIVITY_TOTALS: LazyLock<Regex> = LazyLock::new(|| {
@@ -650,6 +655,64 @@ fn fact_value(document: &Html, label: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// The standing note a profile shows when a member is no longer serving.
+struct Standing {
+    end: StandingEnd,
+    ended_on: Option<NaiveDate>,
+    note: String,
+    source_url: Option<String>,
+}
+
+/// Classify a standing note. Mzalendo only records the reason for deaths
+/// today; the other variants are here for when it records more.
+fn standing_end_from_note(note: &str) -> StandingEnd {
+    let lower = note.to_lowercase();
+    if lower.contains("died") || lower.contains("passed away") {
+        StandingEnd::Deceased
+    } else if lower.contains("recalled") {
+        StandingEnd::Recalled
+    } else if lower.contains("resigned") || lower.contains("stepped down") {
+        StandingEnd::Resigned
+    } else {
+        StandingEnd::TermEnded
+    }
+}
+
+/// Read the "Not currently serving" banner: badge, reason sentence, date,
+/// and the citation mzalendo links for it.
+fn parse_standing(document: &Html) -> Option<Standing> {
+    let note_sel = Selector::parse("p.profile-note").ok()?;
+    let badge_sel = Selector::parse("span.badge--warning").ok()?;
+    let link_sel = Selector::parse("a[href]").ok()?;
+    document.select(&note_sel).find_map(|note| {
+        let badge = note.select(&badge_sel).next()?;
+        if !elem_text(badge)
+            .to_lowercase()
+            .contains("not currently serving")
+        {
+            return None;
+        }
+        let note_text = normalize_whitespace(&elem_text(note));
+        let ended_on = RE_STANDING_DATE.captures(&note_text).and_then(|caps| {
+            NaiveDate::parse_from_str(
+                &format!("{} {} {}", &caps[1], &caps[2], &caps[3]),
+                "%d %B %Y",
+            )
+            .ok()
+        });
+        Some(Standing {
+            end: standing_end_from_note(&note_text),
+            ended_on,
+            note: note_text,
+            source_url: note
+                .select(&link_sel)
+                .next()
+                .and_then(|a| a.value().attr("href"))
+                .map(str::to_string),
+        })
+    })
+}
+
 /// Build a biography from the redesigned page's structured background
 /// blocks: each div.bg-block is a headed list ("Education", "Career &
 /// Experience") of entries.
@@ -792,6 +855,22 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
     // from the listing string at import time instead.
     let county = fact_value(&document, "County");
 
+    // How the member entered the House, from the Status fact.
+    let status = fact_value(&document, "Status");
+
+    // The standing banner: present only once service has ended. Mzalendo
+    // keeps the Status chip at Elected/Nominated, so this is the exit.
+    let (standing_end, standing_ended_on, standing_note, standing_source_url) =
+        match parse_standing(&document) {
+            Some(standing) => (
+                Some(standing.end),
+                standing.ended_on,
+                Some(standing.note),
+                standing.source_url,
+            ),
+            None => (None, None, None, None),
+        };
+
     let committee_sel = Selector::parse("li.committee-item")?;
     // The redesigned page reuses li.committee-item inside the biography's
     // education list, so committees must be scoped to the "Committee
@@ -876,6 +955,11 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
         positions,
         party,
         county,
+        status,
+        standing_end,
+        standing_ended_on,
+        standing_note,
+        standing_source_url,
         committees,
         speeches_last_year,
         speeches_total,
@@ -1221,6 +1305,80 @@ mod tests {
             "Should have voting records"
         );
         assert!(!profile.activity.is_empty(), "Should have activity");
+    }
+
+    #[test]
+    fn test_parse_member_profile_records_death_for_standing() {
+        let html = fs::read_to_string("fixtures/current/Charles_Ongondo_Were_not_serving")
+            .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/mps-performance/national-assembly/13th-parliament/charles-ongondo-were/";
+
+        let profile = parse_member_profile(&html, url).expect("Failed to parse member profile");
+
+        assert_eq!(profile.name, "Charles Ong'ondo Were");
+        assert_eq!(profile.status.as_deref(), Some("Elected"));
+        assert_eq!(profile.standing_end, Some(StandingEnd::Deceased));
+        assert_eq!(
+            profile.standing_ended_on,
+            NaiveDate::from_ymd_opt(2025, 4, 30)
+        );
+        assert!(
+            profile
+                .standing_note
+                .as_deref()
+                .unwrap_or_default()
+                .contains("died on 30 April 2025")
+        );
+        assert!(
+            profile
+                .standing_source_url
+                .as_deref()
+                .unwrap_or_default()
+                .contains("parliament.go.ke"),
+            "exit should cite the official notice"
+        );
+    }
+
+    #[test]
+    fn test_serving_member_has_no_standing_ending() {
+        let html =
+            fs::read_to_string("fixtures/current/Mejjadonk_Benjamin_Gathiru_with_county_fact")
+                .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/mps-performance/national-assembly/13th-parliament/mejjadonk-benjamin-gathiru/";
+
+        let profile = parse_member_profile(&html, url).expect("Failed to parse member profile");
+
+        assert_eq!(profile.standing_end, None);
+        assert_eq!(profile.standing_ended_on, None);
+        assert_eq!(profile.standing_note, None);
+        assert_eq!(profile.status.as_deref(), Some("Elected"));
+    }
+
+    #[test]
+    fn test_classifies_standing_notes() {
+        assert_eq!(
+            standing_end_from_note("Jane Doe died on 30 April 2025."),
+            StandingEnd::Deceased
+        );
+        assert_eq!(
+            standing_end_from_note("Jane Doe passed away on 30 April 2025."),
+            StandingEnd::Deceased
+        );
+        assert_eq!(
+            standing_end_from_note("Jane Doe recalled on 1 May 2026."),
+            StandingEnd::Recalled
+        );
+        assert_eq!(
+            standing_end_from_note("Jane Doe resigned on 1 May 2026."),
+            StandingEnd::Resigned
+        );
+        assert_eq!(
+            standing_end_from_note(
+                "Jane Doe's term in this Parliament ended on 1 May 2026. Mzalendo \
+                 does not hold an official record of the reason."
+            ),
+            StandingEnd::TermEnded
+        );
     }
 
     #[test]
