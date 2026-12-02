@@ -8,6 +8,7 @@ use odnelazm::HansardSitting;
 
 use crate::{
     Result,
+    bill_match::BillIdentity,
     extract::{ExtractedBillMention, ExtractedTopic},
     store::{
         BillMentionContext, DataStore, IngestionRunCompletion, MemberProfileData, MemberRecord,
@@ -46,6 +47,8 @@ const SITTING_SECTION_TIMESTAMPS_MIGRATION: &str =
 const MEMBER_COUNTY_MIGRATION: &str = include_str!("../migrations/0023_member_county.sql");
 #[cfg(test)]
 const MEMBER_STANDING_MIGRATION: &str = include_str!("../migrations/0024_member_standing.sql");
+#[cfg(test)]
+const BILL_STAGE_MIGRATION: &str = include_str!("../migrations/0025_bill_stage.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -93,6 +96,8 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0023_member_county.sql"),
     "\n",
     include_str!("../migrations/0024_member_standing.sql"),
+    "\n",
+    include_str!("../migrations/0025_bill_stage.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -1301,6 +1306,81 @@ impl DataStore for PostgresStore {
         Ok(rows)
     }
 
+    async fn list_bill_identities(&self) -> Result<Vec<BillIdentity>> {
+        let rows: Vec<(Uuid, String, Option<String>, Option<i32>)> = sqlx::query_as(
+            r#"
+            SELECT id, name, bill_number, year
+            FROM bills
+            ORDER BY year DESC NULLS LAST
+            "#,
+        )
+        .persistent(false)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, name, bill_number, year)| BillIdentity {
+                id,
+                name,
+                bill_number,
+                year,
+            })
+            .collect())
+    }
+
+    async fn store_bill_tracker(
+        &self,
+        bill_id: Uuid,
+        entry: &odnelazm::BillTrackerEntry,
+    ) -> Result<()> {
+        let history = serde_json::to_value(&entry.history)?;
+        // Stage is replaced outright, not merged: a stale date attached to a
+        // stage the bill has moved past would be worse than no date.
+        sqlx::query(
+            r#"
+            UPDATE bills SET
+                tracker_url      = $1,
+                stage            = $2,
+                stage_kind       = $3,
+                stage_date       = $4,
+                stage_history    = $5,
+                stage_checked_at = now()
+            WHERE id = $6
+            "#,
+        )
+        .persistent(false)
+        .bind(&entry.tracker_url)
+        .bind(entry.stage.as_deref())
+        .bind(entry.stage_kind.as_str())
+        .bind(entry.stage_date)
+        .bind(&history)
+        .bind(bill_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    async fn clear_stale_bill_stages(&self, keep: &[Uuid]) -> Result<u64> {
+        let result = sqlx::query(
+            r#"
+            UPDATE bills SET
+                tracker_url      = NULL,
+                stage            = NULL,
+                stage_kind       = NULL,
+                stage_date       = NULL,
+                stage_history    = NULL,
+                stage_checked_at = NULL
+            WHERE tracker_url IS NOT NULL
+              AND NOT (id = ANY($1))
+            "#,
+        )
+        .persistent(false)
+        .bind(keep)
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected())
+    }
+
     async fn update_member_profile(&self, member_id: Uuid, e: &MemberProfileData) -> Result<()> {
         let positions = serde_json::to_value(&e.positions)?;
         let committees = serde_json::to_value(&e.committees)?;
@@ -1910,7 +1990,7 @@ impl DataStore for PostgresStore {
 #[cfg(test)]
 mod tests {
     use super::{
-        DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
+        BILL_STAGE_MIGRATION, DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
         FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
         INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
         MEMBER_COUNTY_MIGRATION, MEMBER_STANDING_MIGRATION, MIGRATIONS,
@@ -1950,12 +2030,14 @@ mod tests {
             .unwrap();
         let county_position = MIGRATIONS.find(MEMBER_COUNTY_MIGRATION).unwrap();
         let standing_position = MIGRATIONS.find(MEMBER_STANDING_MIGRATION).unwrap();
+        let bill_stage_position = MIGRATIONS.find(BILL_STAGE_MIGRATION).unwrap();
         assert!(speaker_position < youtube_position);
         assert!(youtube_position < segments_position);
         assert!(segments_position < timestamps_position);
         assert!(timestamps_position < county_position);
         assert!(county_position < standing_position);
-        assert!(MIGRATIONS.ends_with(MEMBER_STANDING_MIGRATION));
+        assert!(standing_position < bill_stage_position);
+        assert!(MIGRATIONS.ends_with(BILL_STAGE_MIGRATION));
     }
 
     #[test]

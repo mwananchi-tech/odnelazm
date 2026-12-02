@@ -7,8 +7,8 @@ use crate::{
 };
 
 use super::types::{
-    Bill, DataSource, HansardListing, HansardSitting, Member, MemberProfile, ParliamentaryActivity,
-    SittingListOptions,
+    Bill, BillTrackerEntry, BillTrackerPage, DataSource, HansardListing, HansardSitting, Member,
+    MemberProfile, ParliamentaryActivity, SittingListOptions,
 };
 
 fn current_cutoff() -> NaiveDate {
@@ -258,6 +258,19 @@ impl HansardScraper {
         page: u32,
     ) -> Result<Vec<Bill>, ScraperError> {
         Ok(self.current.fetch_member_bills(url_or_slug, page).await?)
+    }
+
+    /// One page of the mzalendo bill tracker listing.
+    pub async fn list_tracker_bills(&self, page: u32) -> Result<BillTrackerPage, ScraperError> {
+        Ok(self.current.fetch_bill_tracker_page(page).await?)
+    }
+
+    /// A bill's tracker page: current stage, date, and journey.
+    pub async fn get_tracker_bill(
+        &self,
+        url_or_slug: &str,
+    ) -> Result<BillTrackerEntry, ScraperError> {
+        Ok(self.current.fetch_bill_tracker_entry(url_or_slug).await?)
     }
 
     /// Fetch archive listings and apply date-range and house filters client-side.

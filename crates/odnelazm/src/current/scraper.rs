@@ -1,11 +1,12 @@
 use super::parser::{
-    ParseError, parse_activity_page_info, parse_bills, parse_bills_page_info, parse_hansard_list,
-    parse_hansard_page_identity, parse_hansard_pdf_url, parse_member_list, parse_member_profile,
-    parse_page_info, parse_parliamentary_activity,
+    ParseError, parse_activity_page_info, parse_bill_tracker, parse_bill_tracker_list, parse_bills,
+    parse_bills_page_info, parse_hansard_list, parse_hansard_page_identity, parse_hansard_pdf_url,
+    parse_member_list, parse_member_profile, parse_page_info, parse_parliamentary_activity,
 };
 use super::pdf::{self, PdfError};
 use super::types::{
-    Bill, HansardListing, HansardSitting, House, Member, MemberProfile, ParliamentaryActivity,
+    Bill, BillTrackerEntry, BillTrackerPage, HansardListing, HansardSitting, House, Member,
+    MemberProfile, ParliamentaryActivity,
 };
 
 use futures::stream::FuturesUnordered;
@@ -357,6 +358,31 @@ impl WebScraper {
             return Err(ScraperError::PageOutOfRange { requested, last });
         }
         Ok(())
+    }
+
+    /// One page of the bill tracker listing (60 bills per page).
+    pub async fn fetch_bill_tracker_page(
+        &self,
+        page: u32,
+    ) -> Result<BillTrackerPage, ScraperError> {
+        let url = format!("{}/legislative-trends/bills/?page={}", self.base_url, page);
+        log::info!("Fetching bill tracker page {}", page);
+        let html = self.get_html(&url).await?;
+        Ok(parse_bill_tracker_list(&html, &url)?)
+    }
+
+    /// A bill's tracker page: current stage, its date, and the journey.
+    pub async fn fetch_bill_tracker_entry(
+        &self,
+        url_or_slug: &str,
+    ) -> Result<BillTrackerEntry, ScraperError> {
+        let url = if url_or_slug.starts_with("http") {
+            url_or_slug.to_string()
+        } else {
+            format!("{}{}", self.base_url, url_or_slug)
+        };
+        let html = self.get_html(&url).await?;
+        Ok(parse_bill_tracker(&html, &url)?)
     }
 
     async fn get_html(&self, url: &str) -> Result<String, ScraperError> {

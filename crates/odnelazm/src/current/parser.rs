@@ -5,8 +5,9 @@ use regex::Regex;
 use scraper::{ElementRef, Html, Selector, error::SelectorErrorKind};
 
 use super::types::{
-    Bill, HansardListing, HansardListingKind, House, Member, MemberProfile, ParliamentaryActivity,
-    StandingEnd, VoteRecord,
+    Bill, BillStage, BillStageKind, BillTrackerEntry, BillTrackerPage, HansardListing,
+    HansardListingKind, House, Member, MemberProfile, ParliamentaryActivity, StandingEnd,
+    VoteRecord,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -741,6 +742,236 @@ fn synthesize_background(document: &Html) -> Option<String> {
     (!sections.is_empty()).then(|| sections.join(". "))
 }
 
+/// Parse a day-level stage date: "6 Jul 2026", "6 July 2026". Month- or
+/// year-only dates are deliberately dropped; they cannot anchor a day.
+fn parse_stage_date(text: &str) -> Option<NaiveDate> {
+    let text = normalize_whitespace(text);
+    for fmt in ["%d %b %Y", "%d %B %Y"] {
+        if let Ok(date) = NaiveDate::parse_from_str(&text, fmt) {
+            return Some(date);
+        }
+    }
+    None
+}
+
+/// Bucket the tracker's stage label for filtering.
+fn stage_kind(label: &str) -> BillStageKind {
+    let lower = label.to_lowercase();
+    if lower.contains("signed into law") || lower.contains("assented") {
+        BillStageKind::Law
+    } else if lower == "passed"
+        || lower.contains("passed by")
+        || lower.contains("presidential assent")
+    {
+        // Through the House and waiting on the President, not yet law.
+        BillStageKind::Passed
+    } else if [
+        "withdraw", "lapse", "reject", "defeat", "negativ", "expired", "dropped",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+    {
+        BillStageKind::Stopped
+    } else if lower.contains("not recorded") || lower.is_empty() {
+        BillStageKind::Unrecorded
+    } else {
+        BillStageKind::InProgress
+    }
+}
+
+/// Parse a bill tracker page. Identity comes from the header meta row; the
+/// current stage and its date come from the stepper summary, and the stepper
+/// steps give the journey.
+pub fn parse_bill_tracker(html: &str, url: &str) -> Result<BillTrackerEntry, ParseError> {
+    let document = Html::parse_document(html);
+
+    let title_sel = Selector::parse("h1.page-heading")?;
+    let name = document
+        .select(&title_sel)
+        .next()
+        .map(|e| normalize_whitespace(&elem_text(e)))
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| ParseError::MissingField("bill title".to_string()))?;
+
+    let meta_sel = Selector::parse("div.bill-detail__meta span")?;
+    let meta: Vec<String> = document
+        .select(&meta_sel)
+        .map(|e| normalize_whitespace(&elem_text(e)))
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let number_sel = Selector::parse("span.bill-detail__number")?;
+    let bill_number = document
+        .select(&number_sel)
+        .next()
+        .map(|e| normalize_whitespace(&elem_text(e)))
+        .filter(|s| !s.is_empty());
+
+    let house = meta
+        .iter()
+        .find(|s| s.contains("National Assembly") || s.contains("Senate"))
+        .cloned();
+    let year = meta.iter().find_map(|s| s.parse::<i32>().ok());
+    let parliament = meta
+        .iter()
+        .find_map(|s| {
+            let digits = s.trim_end_matches(['s', 't', 'n', 'd', 'r', 'h']);
+            let ordinal = s.len() != digits.len() && digits.chars().all(|c| c.is_ascii_digit());
+            ordinal.then(|| digits.parse::<u32>().ok()).flatten()
+        })
+        .map(|n| {
+            let suffix = match n % 100 {
+                11..=13 => "th",
+                _ => match n % 10 {
+                    1 => "st",
+                    2 => "nd",
+                    3 => "rd",
+                    _ => "th",
+                },
+            };
+            format!("{n}{suffix}")
+        });
+
+    let steps_sel = Selector::parse("li.bill-stepper__step")?;
+    let label_sel = Selector::parse("span.bill-stepper__label")?;
+    let date_sel = Selector::parse("span.bill-stepper__date")?;
+    // The stepper draws all five steps whether or not they were reached, and
+    // only a reached step carries a date. Undated steps are the bill's future.
+    let history: Vec<BillStage> = document
+        .select(&steps_sel)
+        .filter_map(|step| {
+            let label = step
+                .select(&label_sel)
+                .next()
+                .map(|e| normalize_whitespace(&elem_text(e)))
+                .filter(|s| !s.is_empty())?;
+            let date = step
+                .select(&date_sel)
+                .next()
+                .and_then(|e| parse_stage_date(&elem_text(e)))?;
+            Some(BillStage {
+                label,
+                date: Some(date),
+            })
+        })
+        .collect();
+
+    // The summary line reads "Current status: <badge> on 6 Jul 2026"; the
+    // badge is the stage, the trailing text the date. A page without it has
+    // no stage recorded, so the last dated step is the only evidence left.
+    let current_sel = Selector::parse("p.bill-stepper__current")?;
+    let badge_sel = Selector::parse("span.leg-badge")?;
+    let current = document.select(&current_sel).next();
+    let stage = current
+        .and_then(|p| p.select(&badge_sel).next())
+        .map(|e| normalize_whitespace(&elem_text(e)))
+        .filter(|s| !s.is_empty())
+        .or_else(|| history.last().map(|s| s.label.clone()));
+    let stage_date = current
+        .map(|p| normalize_whitespace(&elem_text(p)))
+        .as_deref()
+        .and_then(|text| text.rsplit(" on ").next().and_then(parse_stage_date))
+        .or_else(|| history.last().and_then(|s| s.date));
+
+    Ok(BillTrackerEntry {
+        tracker_url: url.to_string(),
+        name,
+        year,
+        house,
+        bill_number,
+        parliament,
+        stage_kind: stage
+            .as_deref()
+            .map(stage_kind)
+            .unwrap_or(BillStageKind::Unrecorded),
+        stage,
+        stage_date,
+        history,
+    })
+}
+
+/// Parse one page of the bill tracker listing. Rows carry identity and the
+/// current stage; the detail page adds the date and the journey.
+pub fn parse_bill_tracker_list(html: &str, page_url: &str) -> Result<BillTrackerPage, ParseError> {
+    let document = Html::parse_document(html);
+    let row_sel = Selector::parse("div.bt-row")?;
+    let link_sel = Selector::parse("a.bt-row__link")?;
+    let name_sel = Selector::parse("span.bt-row__name")?;
+    let number_sel = Selector::parse("span.bt-row__number")?;
+    let year_sel = Selector::parse("span.bt-row__year")?;
+    let stage_sel = Selector::parse("span.bt-row__stage")?;
+    let base = page_url.split('?').next().unwrap_or(page_url);
+
+    let entries = document
+        .select(&row_sel)
+        .filter_map(|row| {
+            let href = row.select(&link_sel).next()?.value().attr("href")?;
+            let tracker_url = if href.starts_with("http") {
+                href.to_string()
+            } else {
+                let origin = base.split("/legislative-trends/").next().unwrap_or(base);
+                format!("{origin}{href}")
+            };
+            let year = row
+                .select(&year_sel)
+                .next()
+                .and_then(|e| normalize_whitespace(&elem_text(e)).parse::<i32>().ok());
+            let name = row
+                .select(&name_sel)
+                .next()
+                .map(|e| {
+                    // Take only the span's own text: the year and printed
+                    // number sit in nested spans that are read separately.
+                    let own: String = e
+                        .children()
+                        .filter_map(|child| child.value().as_text().map(|t| t.text.to_string()))
+                        .collect();
+                    let name = normalize_whitespace(&own);
+                    match year {
+                        // The listing repeats the year inside the title.
+                        Some(year) => name
+                            .strip_suffix(&format!(", {year}"))
+                            .or_else(|| name.strip_suffix(&format!(" {year}")))
+                            .unwrap_or(name.as_str())
+                            .to_string(),
+                        None => name,
+                    }
+                })
+                .filter(|s| !s.is_empty())?;
+            let bill_number = row
+                .select(&number_sel)
+                .next()
+                .map(|e| normalize_whitespace(&elem_text(e)))
+                .filter(|s| !s.is_empty());
+            let stage = row
+                .select(&stage_sel)
+                .next()
+                .map(|e| normalize_whitespace(&elem_text(e)))
+                .filter(|s| !s.is_empty());
+            Some(BillTrackerEntry {
+                tracker_url,
+                name,
+                year,
+                house: None,
+                bill_number,
+                parliament: None,
+                stage_kind: stage
+                    .as_deref()
+                    .map(stage_kind)
+                    .unwrap_or(BillStageKind::Unrecorded),
+                stage,
+                stage_date: None,
+                history: Vec::new(),
+            })
+        })
+        .collect();
+
+    Ok(BillTrackerPage {
+        entries,
+        last_page: parse_tracker_last_page(html),
+    })
+}
+
 pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, ParseError> {
     let document = Html::parse_document(html);
 
@@ -970,6 +1201,19 @@ pub fn parse_member_profile(html: &str, url: &str) -> Result<MemberProfile, Pars
         activity,
         activity_pages,
     })
+}
+
+/// The highest page the listing's pagination links to. A one-page listing
+/// links nowhere, and asking the site for a page past the end is a 404, so
+/// this is the number that ends the walk.
+fn parse_tracker_last_page(html: &str) -> u32 {
+    static RE_PAGE_LINK: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"page=(\d+)").expect("invalid tracker page regex"));
+    RE_PAGE_LINK
+        .captures_iter(html)
+        .filter_map(|c| c.get(1)?.as_str().parse::<u32>().ok())
+        .max()
+        .unwrap_or(1)
 }
 
 #[cfg(test)]
@@ -1352,6 +1596,101 @@ mod tests {
         assert_eq!(profile.standing_ended_on, None);
         assert_eq!(profile.standing_note, None);
         assert_eq!(profile.status.as_deref(), Some("Elected"));
+    }
+
+    #[test]
+    fn test_parse_bill_tracker_reads_stage_and_journey() {
+        let html =
+            fs::read_to_string("fixtures/current/Bill_Tracker_Parliamentary_Pensions_signed")
+                .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/legislative-trends/bills/na/856/";
+
+        let bill = parse_bill_tracker(&html, url).expect("Failed to parse bill tracker page");
+
+        assert_eq!(bill.name, "The Parliamentary Pensions (Amendment) Bill");
+        assert_eq!(bill.year, Some(2023));
+        assert_eq!(bill.house.as_deref(), Some("National Assembly"));
+        assert_eq!(
+            bill.bill_number.as_deref(),
+            Some("National Assembly Bill No. 5 of 2023")
+        );
+        assert_eq!(bill.parliament.as_deref(), Some("13th"));
+        assert_eq!(bill.stage.as_deref(), Some("Signed into law"));
+        assert_eq!(bill.stage_kind, BillStageKind::Law);
+        assert_eq!(bill.stage_date, NaiveDate::from_ymd_opt(2026, 7, 6));
+        assert!(
+            bill.history
+                .iter()
+                .any(|s| s.label == "Third Reading" && s.date.is_some())
+        );
+        assert_eq!(
+            bill.history.last().map(|s| s.label.as_str()),
+            Some("Presidential Assent")
+        );
+    }
+
+    #[test]
+    fn test_bill_stage_kinds() {
+        assert_eq!(stage_kind("Signed into law"), BillStageKind::Law);
+        assert_eq!(stage_kind("Passed"), BillStageKind::Passed);
+        assert_eq!(
+            stage_kind("Presidential Assent"),
+            BillStageKind::Passed,
+            "awaiting assent is not yet law"
+        );
+        assert_eq!(stage_kind("Lapsed"), BillStageKind::Stopped);
+        assert_eq!(stage_kind("Defeated"), BillStageKind::Stopped);
+        assert_eq!(stage_kind("Withdrawn"), BillStageKind::Stopped);
+        assert_eq!(stage_kind("Stage not recorded"), BillStageKind::Unrecorded);
+        assert_eq!(
+            stage_kind("Committee of the Whole House"),
+            BillStageKind::InProgress
+        );
+    }
+
+    #[test]
+    fn test_bill_without_a_status_line_is_unrecorded() {
+        let html = fs::read_to_string("fixtures/current/Bill_Tracker_unrecorded")
+            .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/legislative-trends/bills/na/871/";
+
+        let bill = parse_bill_tracker(&html, url).expect("Failed to parse bill tracker page");
+
+        assert_eq!(bill.stage, None);
+        assert_eq!(bill.stage_kind, BillStageKind::Unrecorded);
+        assert_eq!(
+            bill.history,
+            Vec::new(),
+            "the stepper draws every step regardless, so an undated step is not evidence"
+        );
+    }
+
+    #[test]
+    fn test_parse_bill_tracker_listing_reports_the_last_page() {
+        let html = fs::read_to_string("fixtures/current/Bill_Tracker_listing_page_one")
+            .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/legislative-trends/bills/?page=1";
+
+        let page = parse_bill_tracker_list(&html, url).expect("Failed to parse the listing");
+
+        assert_eq!(page.entries.len(), 60);
+        assert_eq!(page.last_page, 6);
+        let first = &page.entries[0];
+        assert_eq!(
+            first.tracker_url,
+            "https://mzalendo.com/legislative-trends/bills/na/865/"
+        );
+        assert_eq!(
+            first.name,
+            "The Alcoholic Drinks And Drugs Control Laws (Amendment) Bill"
+        );
+        assert_eq!(first.year, Some(2026));
+        assert_eq!(
+            first.bill_number.as_deref(),
+            Some("National Assembly Bill No. 63 of 2026")
+        );
+        assert_eq!(first.stage.as_deref(), Some("First Reading"));
+        assert_eq!(first.stage_kind, BillStageKind::InProgress);
     }
 
     #[test]

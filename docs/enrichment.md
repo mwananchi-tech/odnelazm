@@ -89,6 +89,7 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `sittings` | Full structured summary of a sitting | Full transcript + existing non-AI summary for reference | `sittings.generated_summary` |
 | `youtube` | **No LLM.** Links each sitting to its archived Parliament live stream and stores the stream's auto-generated transcript | — | `sittings.youtube_url`, `sittings.youtube_transcript` |
 | `standings` | **No LLM.** Re-reads every member profile for the "Not currently serving" banner and records why service ended (deceased, resigned, recalled, term ended) with the date and citation | — | `members.standing_end`, `members.standing_ended_on`, `members.standing_note`, `members.standing_source_url` |
+| `bill-stages` | **No LLM.** Reads mzalendo's bill tracker and records where each bill stands (signed into law, passed, withdrawn or lapsed, still in the House) with the stage date and journey | — | `bills.tracker_url`, `bills.stage`, `bills.stage_kind`, `bills.stage_date`, `bills.stage_history` |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
@@ -117,6 +118,31 @@ when a member leaves; `standing_end` is the exit. Stores are COALESCEd, so a
 member recorded as deceased, resigned, recalled, or term-ended stays that way
 even if a later fetch cannot read the banner. `recalled` exists for Article 104
 recalls; none has happened in the 13th Parliament.
+
+## The bill-stages target (no LLM)
+
+Bills reach us through Hansard, which only ever records debate stages. A bill
+that passes, is withdrawn, or is signed into law simply stops appearing, and the
+transcript cannot say which of those happened. mzalendo's bill tracker holds the
+answer: one row per bill, with a stage badge, a date, and a stepper of the
+stages it has been through.
+
+`bill-stages` walks every page of the tracker listing, matches each row to a
+stored bill, then fetches the row's detail page for the date and the journey.
+Matching prefers the printed bill number, since it is stated identically on both
+sides once punctuation and spacing are ignored; the fallback is the normalized
+name plus year, which strips a leading "The" and a trailing year ("The Kenya
+Revenue Authority Bill, 2026" matches "Kenya Revenue Authority Bill").
+
+Stages are bucketed into `stage_kind` so the site can filter: `law` (signed into
+law), `passed` (through both Houses, awaiting assent), `stopped` (withdrawn,
+lapsed, or rejected), `in_progress` (anywhere from First Reading to Presidential
+Assent), and `unrecorded` (the tracker has no stage). `stage` keeps the tracker's
+own label. `stage_history` keeps the stepper as JSON so a bill page can draw the
+timeline.
+
+A tracker bill we never debated cannot be matched, which is expected and
+recorded as skipped, not failed. Failed fetches do fail the run.
 
 ## Metrics
 
