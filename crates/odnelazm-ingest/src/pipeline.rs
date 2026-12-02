@@ -7,7 +7,7 @@ use odnelazm::{
 
 use crate::{
     Result,
-    bill_match::BillMatcher,
+    bill_match::{BillMatcher, drop_ambiguous},
     embed::{Embedder, sitting_text},
     extract::{extract_bills, extract_speakers, extract_topics},
     metrics::MetricsSink,
@@ -579,6 +579,16 @@ impl<S: DataStore> IngestPipeline<S> {
                 None => run.record_unmatched(&entry),
             }
         }
+
+        // Two tracker rows can land on the same stored bill when our row has
+        // no number and no year to tell two years' namesakes apart. Neither
+        // row can be trusted then, so both are dropped and the bill keeps
+        // whatever it had rather than borrowing a stranger's stage.
+        let (matched, ambiguous) = drop_ambiguous(matched);
+        for entry in &ambiguous {
+            run.record_unmatched(entry);
+        }
+
         log::info!(
             "bill stages: {} tracked, {} matched, {} not in Hansard",
             run.discovered,
