@@ -243,6 +243,7 @@ impl EnrichCmd {
             EnrichTarget::Sittings => self.run_sittings(store, summarizer, metrics).await,
             EnrichTarget::Youtube => self.run_youtube(store, metrics).await,
             EnrichTarget::Standings => self.run_standings(pipeline).await,
+            EnrichTarget::BillStages => self.run_bill_stages(pipeline).await,
         }
     }
 
@@ -904,6 +905,15 @@ impl EnrichCmd {
             Err(error) => log::error!("standings failed: {error}"),
         }
     }
+
+    /// Refresh bill stages from the bill tracker: signed into law, passed,
+    /// withdrawn, or still in the House. Needs no LLM.
+    async fn run_bill_stages(&self, pipeline: &IngestPipeline<PostgresStore>) {
+        match pipeline.ingest_bill_stages(self.concurrency).await {
+            Ok(refreshed) => log::info!("bill stages: {refreshed} bill(s) refreshed"),
+            Err(error) => log::error!("bill stages failed: {error}"),
+        }
+    }
 }
 
 #[derive(ValueEnum, Clone)]
@@ -916,6 +926,7 @@ enum EnrichTarget {
     Sittings,
     Youtube,
     Standings,
+    BillStages,
 }
 
 impl Display for EnrichTarget {
@@ -929,6 +940,7 @@ impl Display for EnrichTarget {
             Self::Sittings => write!(f, "sittings"),
             Self::Youtube => write!(f, "youtube"),
             Self::Standings => write!(f, "standings"),
+            Self::BillStages => write!(f, "bill-stages"),
         }
     }
 }

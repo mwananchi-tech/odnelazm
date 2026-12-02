@@ -117,6 +117,70 @@ impl StandingEnd {
     }
 }
 
+/// Where a bill stands, bucketed for filtering.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BillStageKind {
+    /// Signed into law by the President.
+    Law,
+    /// Passed by the House and awaiting assent.
+    Passed,
+    /// Withdrawn, lapsed, or rejected.
+    Stopped,
+    /// Anywhere from First Reading to Presidential Assent.
+    InProgress,
+    /// The tracker has no stage for it.
+    Unrecorded,
+}
+
+impl BillStageKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Law => "law",
+            Self::Passed => "passed",
+            Self::Stopped => "stopped",
+            Self::InProgress => "in_progress",
+            Self::Unrecorded => "unrecorded",
+        }
+    }
+}
+
+/// One step in a bill's legislative journey, as the tracker shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BillStage {
+    pub label: String,
+    /// Day-level only; the tracker states months or years for some stages.
+    pub date: Option<NaiveDate>,
+}
+
+/// A bill as mzalendo's bill tracker records it: identity plus where it
+/// stands today.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BillTrackerEntry {
+    pub tracker_url: String,
+    pub name: String,
+    pub year: Option<i32>,
+    pub house: Option<String>,
+    pub bill_number: Option<String>,
+    pub parliament: Option<String>,
+    /// Raw stage label: "Signed into law", "Passed", "Second Reading", ...
+    pub stage: Option<String>,
+    pub stage_kind: BillStageKind,
+    /// Date the current stage was reached, when the page gives a day.
+    pub stage_date: Option<NaiveDate>,
+    /// Stages the bill has been through, oldest first.
+    pub history: Vec<BillStage>,
+}
+
+/// One page of the bill tracker listing. `last_page` comes from the
+/// pagination links so a caller can walk the whole tracker without guessing
+/// at the end, which the site answers with a 404.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BillTrackerPage {
+    pub entries: Vec<BillTrackerEntry>,
+    pub last_page: u32,
+}
+
 // TODO: verify validity of counts to actual length of parsed data
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemberProfile {

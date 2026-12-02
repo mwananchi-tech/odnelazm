@@ -1,0 +1,2725 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Bill Tracker — every Bill before Kenya's National Assembly
+    </title>
+    <meta name="description" content="Every Bill before Kenya's National Assembly in the 13th Parliament, grouped by the stage it has reached — with sponsor, dates and full text, from Parliament's own record.">
+    
+    
+    <link rel="canonical" href="https://mzalendo.com/legislative-trends/bills/">
+    
+    
+    
+    
+    
+    <meta property="og:site_name" content="Mzalendo">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Mzalendo — Eye on Kenyan Parliament">
+    <meta property="og:description" content="Track Kenya&#x27;s MPs, bills, voting records and parliamentary activity.">
+    <meta property="og:url" content="https://mzalendo.com/legislative-trends/bills/">
+    
+    <meta property="og:image" content="https://mzalendo.com/static/home/img/home-footer-eyeonparliament.ef711b988b82.jpg">
+    <meta property="og:image:width" content="1952">
+    <meta property="og:image:height" content="872">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@MzalendoWatch">
+    
+    
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://mzalendo.com/#organization", "name": "Mzalendo Trust", "alternateName": "Mzalendo", "url": "https://mzalendo.com/", "description": "A Kenyan non-partisan parliamentary monitoring organisation publishing Parliament's own record.", "sameAs": ["https://twitter.com/MzalendoWatch", "https://www.facebook.com/MzalendoWatch"]}, {"@type": "WebSite", "@id": "https://mzalendo.com/#website", "url": "https://mzalendo.com/", "name": "Mzalendo", "alternateName": "Eye on Kenyan Parliament", "inLanguage": "en", "publisher": {"@id": "https://mzalendo.com/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://mzalendo.com/global-search/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "ItemList", "@id": "https://mzalendo.com/legislative-trends/bills/#bills", "name": "Bills before the National Assembly of Kenya", "itemListOrder": "https://schema.org/ItemListUnordered", "numberOfItems": 60, "itemListElement": [{"@type": "ListItem", "position": 1, "url": "https://mzalendo.com/legislative-trends/bills/na/865/", "name": "The Alcoholic Drinks And Drugs Control Laws (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 2, "url": "https://mzalendo.com/legislative-trends/bills/na/442/", "name": "The Architects Bill, 2026"}, {"@type": "ListItem", "position": 3, "url": "https://mzalendo.com/legislative-trends/bills/na/828/", "name": "The Architectural and Quantity Surveying Practitioners Bill"}, {"@type": "ListItem", "position": 4, "url": "https://mzalendo.com/legislative-trends/bills/na/836/", "name": "The Basic Education Bill, 2026"}, {"@type": "ListItem", "position": 5, "url": "https://mzalendo.com/legislative-trends/bills/na/429/", "name": "The Certified Governance Secretaries Bill, 2026"}, {"@type": "ListItem", "position": 6, "url": "https://mzalendo.com/legislative-trends/bills/na/813/", "name": "The Commission of Inquiry (Amendment) Bill"}, {"@type": "ListItem", "position": 7, "url": "https://mzalendo.com/legislative-trends/bills/na/834/", "name": "The county Governments retirement scheme bill, 2026"}, {"@type": "ListItem", "position": 8, "url": "https://mzalendo.com/legislative-trends/bills/na/844/", "name": "The Creative Economy Bill, 2026"}, {"@type": "ListItem", "position": 9, "url": "https://mzalendo.com/legislative-trends/bills/na/428/", "name": "The Criminal Procedure Code (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 10, "url": "https://mzalendo.com/legislative-trends/bills/na/815/", "name": "The Crops Laws (Amendment) Bill"}, {"@type": "ListItem", "position": 11, "url": "https://mzalendo.com/legislative-trends/bills/na/817/", "name": "The Films and Stage Plays (Amendment) Bill"}, {"@type": "ListItem", "position": 12, "url": "https://mzalendo.com/legislative-trends/bills/na/814/", "name": "The Foreign Service (Amendment) Bill"}, {"@type": "ListItem", "position": 13, "url": "https://mzalendo.com/legislative-trends/bills/na/839/", "name": "The Heraldry Bill, 2026."}, {"@type": "ListItem", "position": 14, "url": "https://mzalendo.com/legislative-trends/bills/na/821/", "name": "The Investment and Export Promotion Authority Bill"}, {"@type": "ListItem", "position": 15, "url": "https://mzalendo.com/legislative-trends/bills/na/820/", "name": "The Irrigation (Amendment) Bill"}, {"@type": "ListItem", "position": 16, "url": "https://mzalendo.com/legislative-trends/bills/na/854/", "name": "The Kenya Blood Cells, Tissues And Organs Bill, 2026"}, {"@type": "ListItem", "position": 17, "url": "https://mzalendo.com/legislative-trends/bills/na/827/", "name": "The Kenya Economic Zones Bill"}, {"@type": "ListItem", "position": 18, "url": "https://mzalendo.com/legislative-trends/bills/na/842/", "name": "The Kenya Institute Of Curriculum Development (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 19, "url": "https://mzalendo.com/legislative-trends/bills/na/823/", "name": "The Kenya Intellectual Property Bill"}, {"@type": "ListItem", "position": 20, "url": "https://mzalendo.com/legislative-trends/bills/na/858/", "name": "The Kenya National Educational Assessments Council Bill"}, {"@type": "ListItem", "position": 21, "url": "https://mzalendo.com/legislative-trends/bills/na/833/", "name": "The Kenya National Qualifications Framework (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 22, "url": "https://mzalendo.com/legislative-trends/bills/na/826/", "name": "The Legal Metrology Bill"}, {"@type": "ListItem", "position": 23, "url": "https://mzalendo.com/legislative-trends/bills/na/767/", "name": "The Livestock Bill"}, {"@type": "ListItem", "position": 24, "url": "https://mzalendo.com/legislative-trends/bills/na/848/", "name": "The Local Authorities Provident Fund (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 25, "url": "https://mzalendo.com/legislative-trends/bills/na/423/", "name": "The Medical Practitioners and Dentists (Amendment) Bill"}, {"@type": "ListItem", "position": 26, "url": "https://mzalendo.com/legislative-trends/bills/na/419/", "name": "The Microfinance Bill, 2026"}, {"@type": "ListItem", "position": 27, "url": "https://mzalendo.com/legislative-trends/bills/na/849/", "name": "The National Coroners Service (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 28, "url": "https://mzalendo.com/legislative-trends/bills/na/851/", "name": "The National Coroners Service Bill, 2026"}, {"@type": "ListItem", "position": 29, "url": "https://mzalendo.com/legislative-trends/bills/na/864/", "name": "The Online Safety Bill, 2026"}, {"@type": "ListItem", "position": 30, "url": "https://mzalendo.com/legislative-trends/bills/na/427/", "name": "The Penal Code (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 31, "url": "https://mzalendo.com/legislative-trends/bills/na/812/", "name": "The Pensions (Amendment) Bill"}, {"@type": "ListItem", "position": 32, "url": "https://mzalendo.com/legislative-trends/bills/na/830/", "name": "The Pre-Service Education And In Service Training Bill, 2026"}, {"@type": "ListItem", "position": 33, "url": "https://mzalendo.com/legislative-trends/bills/na/431/", "name": "The Quantity Surveyors Bill, 2026"}, {"@type": "ListItem", "position": 34, "url": "https://mzalendo.com/legislative-trends/bills/na/816/", "name": "The Regional Development Authorities Laws (Repeal) Bill"}, {"@type": "ListItem", "position": 35, "url": "https://mzalendo.com/legislative-trends/bills/na/859/", "name": "The State Corporations (Amendment) Bill"}, {"@type": "ListItem", "position": 36, "url": "https://mzalendo.com/legislative-trends/bills/na/850/", "name": "The Teachers Service Commission (Amendment) Bill, 2026"}, {"@type": "ListItem", "position": 37, "url": "https://mzalendo.com/legislative-trends/bills/na/843/", "name": "The Tertiary Education, Placement And Funding Bill, 2026"}, {"@type": "ListItem", "position": 38, "url": "https://mzalendo.com/legislative-trends/bills/na/819/", "name": "The Water (Amendment) Bill"}, {"@type": "ListItem", "position": 39, "url": "https://mzalendo.com/legislative-trends/bills/na/487/", "name": "The Advocates (Amendment) Bill, 2025"}, {"@type": "ListItem", "position": 40, "url": "https://mzalendo.com/legislative-trends/bills/na/517/", "name": "The Assumption Of The Office Of President And Transition Of Executive Authority Bill, 2025"}, {"@type": "ListItem", "position": 41, "url": "https://mzalendo.com/legislative-trends/bills/na/762/", "name": "The Constitution of Kenya (Amendment) (No. 2) Bill"}, {"@type": "ListItem", "position": 42, "url": "https://mzalendo.com/legislative-trends/bills/na/448/", "name": "The Criminal Procedure Code (Amendment)Bill, 2025"}, {"@type": "ListItem", "position": 43, "url": "https://mzalendo.com/legislative-trends/bills/na/446/", "name": "The Education Laws (Amendment) Bill, 2025"}, {"@type": "ListItem", "position": 44, "url": "https://mzalendo.com/legislative-trends/bills/na/861/", "name": "The Equalisation Fund Appropriation Bill"}, {"@type": "ListItem", "position": 45, "url": "https://mzalendo.com/legislative-trends/bills/na/445/", "name": "The Kenya Citizenship and Immigration (Amendment) Bill"}, {"@type": "ListItem", "position": 46, "url": "https://mzalendo.com/legislative-trends/bills/na/500/", "name": "The Kenya Information and Communications (amendment) Bill, 2025"}, {"@type": "ListItem", "position": 47, "url": "https://mzalendo.com/legislative-trends/bills/na/456/", "name": "The Law Of Contract (Amendment) Bill, 2025"}, {"@type": "ListItem", "position": 48, "url": "https://mzalendo.com/legislative-trends/bills/na/761/", "name": "The Micro and Small Enterprises (Amendment) Bill"}, {"@type": "ListItem", "position": 49, "url": "https://mzalendo.com/legislative-trends/bills/na/484/", "name": "The National Addressing Bill, 2025"}, {"@type": "ListItem", "position": 50, "url": "https://mzalendo.com/legislative-trends/bills/na/447/", "name": "The Registration Of Persons (Amendment) Bill, 2025"}, {"@type": "ListItem", "position": 51, "url": "https://mzalendo.com/legislative-trends/bills/na/837/", "name": "Senate Bill No. 10 Of 2024 - The Statutory Instruments (Amendment) Bill, 2024"}, {"@type": "ListItem", "position": 52, "url": "https://mzalendo.com/legislative-trends/bills/na/832/", "name": "Senate Bill No. 23 Of 2024 - The Environment Laws (Amendment) Bill, 2024 (1)"}, {"@type": "ListItem", "position": 53, "url": "https://mzalendo.com/legislative-trends/bills/na/840/", "name": "Senate Bill No. 45 Of 2024 - The Sports ( Amendment) (No. 2) Bill, 2024 (1)"}, {"@type": "ListItem", "position": 54, "url": "https://mzalendo.com/legislative-trends/bills/na/560/", "name": "The Assembly And Demonstration Bill, 2024"}, {"@type": "ListItem", "position": 55, "url": "https://mzalendo.com/legislative-trends/bills/na/476/", "name": "The County Assemblies Pensions Scheme Bill"}, {"@type": "ListItem", "position": 56, "url": "https://mzalendo.com/legislative-trends/bills/na/435/", "name": "The County Governments Election Laws (Amendment) Bill (Senate Bill No. 2 of 2024)"}, {"@type": "ListItem", "position": 57, "url": "https://mzalendo.com/legislative-trends/bills/na/857/", "name": "The County Oversight and Accountability Bill"}, {"@type": "ListItem", "position": 58, "url": "https://mzalendo.com/legislative-trends/bills/na/462/", "name": "The Creative Economy Support Bill (Senate Bill No. 30 of 2024)"}, {"@type": "ListItem", "position": 59, "url": "https://mzalendo.com/legislative-trends/bills/na/751/", "name": "The Kenya Roads Board (No. 2) (Amendment) Bill"}, {"@type": "ListItem", "position": 60, "url": "https://mzalendo.com/legislative-trends/bills/na/741/", "name": "The Kenya Sign Language Bill"}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://mzalendo.com/"}, {"@type": "ListItem", "position": 2, "name": "Legislative trends", "item": "https://mzalendo.com/legislative-trends/"}, {"@type": "ListItem", "position": 3, "name": "Bill Tracker"}]}]}</script>
+    <link rel="alternate" type="application/rss+xml" title="Mzalendo — Bill Tracker" href="/feeds/bills.xml">
+    <link rel="alternate" type="application/rss+xml" title="Mzalendo — How Parliament voted" href="/feeds/divisions.xml">
+    <link rel="alternate" type="application/rss+xml" title="Mzalendo — Hansard sittings" href="/feeds/hansard.xml">
+    <link rel="alternate" type="application/rss+xml" title="Mzalendo — News &amp; Analysis" href="/feeds/posts.xml">
+    
+    
+<!-- Document Settings and Metadata. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Icons. -->
+<link rel="apple-touch-icon"
+      sizes="57x57"
+      href="/static/img/favicons/apple-icon-57x57.8ec0b9b81584.png">
+<link rel="apple-touch-icon"
+      sizes="60x60"
+      href="/static/img/favicons/apple-icon-60x60.5c790d730783.png">
+<link rel="apple-touch-icon"
+      sizes="72x72"
+      href="/static/img/favicons/apple-icon-72x72.cb2ba8ac0ed5.png">
+<link rel="apple-touch-icon"
+      sizes="76x76"
+      href="/static/img/favicons/apple-icon-76x76.edcd5a706dfb.png">
+<link rel="apple-touch-icon"
+      sizes="114x114"
+      href="/static/img/favicons/apple-icon-114x114.17d31315a879.png">
+<link rel="apple-touch-icon"
+      sizes="120x120"
+      href="/static/img/favicons/apple-icon-120x120.183a7e8c0725.png">
+<link rel="apple-touch-icon"
+      sizes="144x144"
+      href="/static/img/favicons/apple-icon-144x144.30cc7c3fa71c.png">
+<link rel="apple-touch-icon"
+      sizes="152x152"
+      href="/static/img/favicons/apple-icon-152x152.61030286b04c.png">
+<link rel="apple-touch-icon"
+      sizes="180x180"
+      href="/static/img/favicons/apple-icon-180x180.3fe83c0c4875.png">
+<link rel="icon"
+      type="image/png"
+      sizes="36x36"
+      href="/static/img/favicons/android-icon-36x36.262b23d448b5.png">
+<link rel="icon"
+      type="image/png"
+      sizes="48x48"
+      href="/static/img/favicons/android-icon-48x48.418c939b867c.png">
+<link rel="icon"
+      type="image/png"
+      sizes="72x72"
+      href="/static/img/favicons/android-icon-72x72.cb2ba8ac0ed5.png">
+<link rel="icon"
+      type="image/png"
+      sizes="96x96"
+      href="/static/img/favicons/android-icon-96x96.c88b9efdd6dd.png">
+<link rel="icon"
+      type="image/png"
+      sizes="144x144"
+      href="/static/img/favicons/android-icon-144x144.30cc7c3fa71c.png">
+<link rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/static/img/favicons/android-icon-192x192.c7d283fe2ddc.png">
+<link rel="manifest" href="/static/img/favicons/manifest.b58fcfa7628c.json">
+<meta name="msapplication-TileColor" content="#ffffff">
+<meta name="msapplication-TileImage"
+      content="/static/img/favicons/ms-icon-144x144.30cc7c3fa71c.png">
+<meta name="theme-color" content="#ffffff">
+
+    
+    
+    <!-- Global stylesheets -->
+    
+    <link rel="preload" href="/static/fonts/montserrat/montserrat-regular.74795056a235.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/fonts/montserrat/montserrat-600.5c43ef701a54.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/fonts/montserrat/montserrat-700.0c556945fe4b.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" type="text/css" href="/static/fonts/montserrat/montserrat.516b5a945ff0.css">
+    <link rel="stylesheet" type="text/css" href="/static/css/core.5b708bda9f5d.css">
+    <link rel="stylesheet" type="text/css" href="/static/css/components.83d2dc3f652c.css">
+    
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.ef9b4e3129e4.css" />
+    <link rel="stylesheet" href="/static/legislation/css/legislation.b46dd4e187e0.css">
+    
+    
+    
+    
+    <script type="text/javascript" src="/static/js/section-rail.be71893dc1d4.js"></script>
+  </head>
+  <body class="site page-legislative-trends has-brand-hero">
+    <a class="skip-link" href="#main">Skip to content</a>
+    
+    <!-- Header Content -->
+    <header class="site-header">
+      <div class="site-header__bar container">
+        <a class="site-header__logo" href="/">
+          <img src="/static/img/mzalendo-logo.0fe63f20485e.png" width="500" height="153" alt="Mzalendo Logo" />
+        </a>
+        <div class="site-header__stack">
+          <div class="site-header__navrow">
+            
+
+
+
+<nav class="main-nav" id="main-navigation" aria-label="Primary">
+  <ul class="main-nav__list">
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/about/" class="main-nav__link">About</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="/about/our-work/">Our Work</a></li>
+            
+              
+              <li><a href="/about/opportunities/">Opportunities</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/mps-performance/" class="main-nav__link">MPs Performance</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="/mps-performance/national-assembly/">The National Assembly</a></li>
+            
+              
+              <li><a href="/mps-performance/senate/">The Senate</a></li>
+            
+              
+              <li><a href="/mps-performance/committees/">Committees</a></li>
+            
+              
+              <li><a href="/mps-performance/committee-reports/">Committee Reports</a></li>
+            
+              
+              <li><a href="/mps-performance/counties/">Find your representative</a></li>
+            
+              
+              <li><a href="/mps-performance/constituencies/">Constituencies</a></li>
+            
+              
+              <li><a href="/research-and-knowledge/voting-patterns/">Voting Records</a></li>
+            
+              
+              <li><a href="/mps-performance/rankings/">Performance Rankings</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/elections-2027/" class="main-nav__link">Elections Watch 2027</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="/elections-2027/">Elections 2027</a></li>
+            
+              
+              <li><a href="/eye-on-elections/">Results &amp; Voters</a></li>
+            
+              
+              <li><a href="/electoral-reforms/">Electoral Reforms</a></li>
+            
+              
+              <li><a href="/electoral-reforms/laws/">Electoral Laws and Bills</a></li>
+            
+              
+              <li><a href="/electoral-reforms/learn/">Learn</a></li>
+            
+              
+              <li><a href="/electoral-reforms/participate/">Participate</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/democracy-tools/" class="main-nav__link">Civic Tech Tools</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="https://tracker.mzalendo.com" target="_blank" rel="noopener">Promise Tracker</a></li>
+            
+              
+              <li><a href="/democracy-tools/bonga/">Bonga na Mzalendo</a></li>
+            
+              
+              <li><a href="/democracy-tools/hansard/">Hansard</a></li>
+            
+              
+              <li><a href="/chat/">Ask Mzalendo Bot</a></li>
+            
+              
+              <li><a href="/global-search/">AI Search</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/analysis/" class="main-nav__link is-current" aria-current="true">Bunge AI-Watch</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="/mps-performance/national-assembly/?analysis=1">Track your Representative</a></li>
+            
+              
+              <li><a href="/mps-performance/counties/">Explore by Region</a></li>
+            
+              
+              <li><a href="/parties/">Explore Members by Parties</a></li>
+            
+              
+              <li><a href="/legislative-trends/">Track Legislative Trends</a></li>
+            
+              
+              <li><a href="/analysis/">Bunge Analytics</a></li>
+            
+              
+              <li><a href="/topics/">Policy Topics</a></li>
+            
+              
+              <li><a href="/sentiment/public/">What Kenyans Are Saying</a></li>
+            
+              
+              <li><a href="/sentiment/">Media Coverage Tone</a></li>
+            
+              
+              <li><a href="/public-finance/">Public Finance Observatory</a></li>
+            
+              
+              <li class="is-nested"><a href="/public-finance/projects/">Constituency Allocations</a></li>
+            
+              
+              <li><a href="/analysis/official-sources/">Official Source Library</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/research-and-knowledge/" class="main-nav__link">Research &amp; Knowledge</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="/research-and-knowledge/scorecard/">Annual Parliamentary Scorecard</a></li>
+            
+              
+              <li><a href="/research-and-knowledge/publications/">Publications</a></li>
+            
+              
+              <li><a href="/research-and-knowledge/shujaaz/">People&#x27;s Shujaaz Awards</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item has-desktop-submenu">
+        <a href="/media-centre/" class="main-nav__link">Media Centre</a>
+        
+          <ul class="main-nav__list-submenu">
+            
+              
+              <li><a href="/media-centre/news-events/">News &amp; Events</a></li>
+            
+              
+              <li><a href="/media-centre/blogs-opinions/">Blogs &amp; Opinions</a></li>
+            
+              
+              <li><a href="/media-centre/newsletters/">Newsletters</a></li>
+            
+          </ul>
+        
+      </li>
+    
+      <li class="main-nav__list-item">
+        <a href="/contact/" class="main-nav__link">Contact</a>
+        
+      </li>
+    
+  </ul>
+</nav>
+<form class="desktop-search-form" action="/global-search/" method="get">
+  <div class="header-actions header-actions--top">
+    <div class="search-area" id="desktop-search-area">
+      <input
+        type="search"
+        name="q"
+        class="search-input"
+        id="desktop-search-input"
+        aria-label="Search Mzalendo"
+        placeholder="Search..."
+      />
+      <button
+        type="submit"
+        class="search-icon"
+        id="search-icon-desktop"
+        aria-label="Search"
+        aria-expanded="false"
+        aria-controls="desktop-search-area"
+      ><i class="fas fa-search" aria-hidden="true"></i></button>
+    </div>
+    <button
+      type="button"
+      class="hamburger-icon"
+      id="hamburger-menu-icon"
+      aria-label="Open menu"
+      aria-expanded="false"
+      aria-controls="mobile-nav-menu"
+    ><i class="fas fa-bars" aria-hidden="true"></i></button>
+  </div>
+</form>
+
+          </div>
+        </div>
+      </div>
+    </header>
+    
+      <!-- Mobile menu overlay (hidden by default, shown when hamburger is clicked) -->
+
+<div class="mobile-menu" id="mobile-nav-menu" aria-hidden="true" hidden inert>
+  <button
+    type="button"
+    class="close-icon"
+    id="close-mobile-menu"
+    aria-label="Close menu"
+  ><i class="fas fa-times" aria-hidden="true"></i></button>
+  <nav class="mobile-nav" id="mobile-navigation">
+    <ul class="mobile-nav__list">
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle About submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-1">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/about/" class="mobile-nav__link">About</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-1" hidden inert>
+              
+                
+                <li><a href="/about/our-work/">Our Work</a></li>
+              
+                
+                <li><a href="/about/opportunities/">Opportunities</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle MPs Performance submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-2">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/mps-performance/" class="mobile-nav__link">MPs Performance</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-2" hidden inert>
+              
+                
+                <li><a href="/mps-performance/national-assembly/">The National Assembly</a></li>
+              
+                
+                <li><a href="/mps-performance/senate/">The Senate</a></li>
+              
+                
+                <li><a href="/mps-performance/committees/">Committees</a></li>
+              
+                
+                <li><a href="/mps-performance/committee-reports/">Committee Reports</a></li>
+              
+                
+                <li><a href="/mps-performance/counties/">Find your representative</a></li>
+              
+                
+                <li><a href="/mps-performance/constituencies/">Constituencies</a></li>
+              
+                
+                <li><a href="/research-and-knowledge/voting-patterns/">Voting Records</a></li>
+              
+                
+                <li><a href="/mps-performance/rankings/">Performance Rankings</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle Elections Watch 2027 submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-3">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/elections-2027/" class="mobile-nav__link">Elections Watch 2027</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-3" hidden inert>
+              
+                
+                <li><a href="/elections-2027/">Elections 2027</a></li>
+              
+                
+                <li><a href="/eye-on-elections/">Results &amp; Voters</a></li>
+              
+                
+                <li><a href="/electoral-reforms/">Electoral Reforms</a></li>
+              
+                
+                <li><a href="/electoral-reforms/laws/">Electoral Laws and Bills</a></li>
+              
+                
+                <li><a href="/electoral-reforms/learn/">Learn</a></li>
+              
+                
+                <li><a href="/electoral-reforms/participate/">Participate</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle Civic Tech Tools submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-4">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/democracy-tools/" class="mobile-nav__link">Civic Tech Tools</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-4" hidden inert>
+              
+                
+                <li><a href="https://tracker.mzalendo.com" target="_blank" rel="noopener">Promise Tracker</a></li>
+              
+                
+                <li><a href="/democracy-tools/bonga/">Bonga na Mzalendo</a></li>
+              
+                
+                <li><a href="/democracy-tools/hansard/">Hansard</a></li>
+              
+                
+                <li><a href="/chat/">Ask Mzalendo Bot</a></li>
+              
+                
+                <li><a href="/global-search/">AI Search</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle Bunge AI-Watch submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-5">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/analysis/" class="mobile-nav__link">Bunge AI-Watch</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-5" hidden inert>
+              
+                
+                <li><a href="/mps-performance/national-assembly/?analysis=1">Track your Representative</a></li>
+              
+                
+                <li><a href="/mps-performance/counties/">Explore by Region</a></li>
+              
+                
+                <li><a href="/parties/">Explore Members by Parties</a></li>
+              
+                
+                <li><a href="/legislative-trends/">Track Legislative Trends</a></li>
+              
+                
+                <li><a href="/analysis/">Bunge Analytics</a></li>
+              
+                
+                <li><a href="/topics/">Policy Topics</a></li>
+              
+                
+                <li><a href="/sentiment/public/">What Kenyans Are Saying</a></li>
+              
+                
+                <li><a href="/sentiment/">Media Coverage Tone</a></li>
+              
+                
+                <li><a href="/public-finance/">Public Finance Observatory</a></li>
+              
+                
+                <li class="is-nested"><a href="/public-finance/projects/">Constituency Allocations</a></li>
+              
+                
+                <li><a href="/analysis/official-sources/">Official Source Library</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle Research &amp; Knowledge submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-6">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/research-and-knowledge/" class="mobile-nav__link">Research &amp; Knowledge</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-6" hidden inert>
+              
+                
+                <li><a href="/research-and-knowledge/scorecard/">Annual Parliamentary Scorecard</a></li>
+              
+                
+                <li><a href="/research-and-knowledge/publications/">Publications</a></li>
+              
+                
+                <li><a href="/research-and-knowledge/shujaaz/">People&#x27;s Shujaaz Awards</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item has-submenu">
+          
+            <button type="button"
+                    class="mobile-nav__toggle"
+                    aria-label="Toggle Media Centre submenu"
+                    aria-expanded="false"
+                    aria-controls="mobile-submenu-7">
+              <span class="submenu-icon" aria-hidden="true">+</span>
+            </button>
+          
+          <a href="/media-centre/" class="mobile-nav__link">Media Centre</a>
+          
+            <ul class="mobile-nav__submenu" id="mobile-submenu-7" hidden inert>
+              
+                
+                <li><a href="/media-centre/news-events/">News &amp; Events</a></li>
+              
+                
+                <li><a href="/media-centre/blogs-opinions/">Blogs &amp; Opinions</a></li>
+              
+                
+                <li><a href="/media-centre/newsletters/">Newsletters</a></li>
+              
+            </ul>
+          
+        </li>
+      
+        <li class="mobile-nav__list-item">
+          
+          <a href="/contact/" class="mobile-nav__link">Contact</a>
+          
+        </li>
+      
+    </ul>
+  </nav>
+  <form class="mobile-search-form" action="/global-search/" method="get">
+    <input
+      type="search"
+      name="q"
+      placeholder="Search the site..."
+      aria-label="Search through site content"
+    />
+    <button type="submit" class="search-icon" aria-label="Search">
+      <i class="fas fa-search"></i>
+    </button>
+  </form>
+</div>
+
+    
+    <!-- END Header Content -->
+    <!-- Main Content -->
+    <main id="main" class="site-content" tabindex="-1">
+      
+      <div class="page-band">
+        <div class="container">
+        
+        
+  <p class="hero-kicker">Legislative trends</p>
+  <h1 class="page-heading">Bill Tracker <span class="badge badge--muted">Showing the 13th Parliament &mdash; current</span></h1>
+
+        </div>
+      </div>
+      
+      
+      
+      <div class="section-layout container">
+<nav class="section-rail" aria-label="Bunge AI-Watch" data-section-rail>
+  <button class="section-rail__toggle" type="button"
+          aria-expanded="true" aria-controls="section-rail-list"
+          data-section-rail-toggle>
+    <i class="fa-solid fa-chart-line section-rail__crest" aria-hidden="true"></i>
+    <span class="section-rail__heading">
+      <span class="section-rail__title">Bunge AI-Watch</span>
+      <span class="section-rail__here">Track Legislative Trends</span>
+    </span>
+    <i class="fa-solid fa-chevron-down section-rail__chevron" aria-hidden="true"></i>
+    <span class="u-sr-only section-rail__toggle-hint">section menu</span>
+  </button>
+  <ul class="section-rail__list" id="section-rail-list">
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/mps-performance/national-assembly/?analysis=1"
+           title="Track your Representative"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t1" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span>
+          
+          <span class="section-rail__label">Track your Representative</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/mps-performance/counties/"
+           title="Explore by Region"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t2" aria-hidden="true"><i class="fa-solid fa-map"></i></span>
+          
+          <span class="section-rail__label">Explore by Region</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/parties/"
+           title="Explore Members by Parties"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t3" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>
+          
+          <span class="section-rail__label">Explore Members by Parties</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link is-current"
+           href="/legislative-trends/"
+           title="Track Legislative Trends"
+           aria-current="page"
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t4" aria-hidden="true"><i class="fa-solid fa-arrow-trend-up"></i></span>
+          
+          <span class="section-rail__label">Track Legislative Trends</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/analysis/"
+           title="Bunge Analytics"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t5" aria-hidden="true"><i class="fa-solid fa-chart-pie"></i></span>
+          
+          <span class="section-rail__label">Bunge Analytics</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/topics/"
+           title="Policy Topics"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t1" aria-hidden="true"><i class="fa-solid fa-tags"></i></span>
+          
+          <span class="section-rail__label">Policy Topics</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/sentiment/public/"
+           title="What Kenyans Are Saying"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t2" aria-hidden="true"><i class="fa-solid fa-comments"></i></span>
+          
+          <span class="section-rail__label">What Kenyans Are Saying</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/sentiment/"
+           title="Media Coverage Tone"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t3" aria-hidden="true"><i class="fa-solid fa-newspaper"></i></span>
+          
+          <span class="section-rail__label">Media Coverage Tone</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/public-finance/"
+           title="Public Finance Observatory"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t4" aria-hidden="true"><i class="fa-solid fa-coins"></i></span>
+          
+          <span class="section-rail__label">Public Finance Observatory</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item section-rail__item--nested">
+        
+        <a class="section-rail__link"
+           href="/public-finance/projects/"
+           title="Constituency Allocations"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t4" aria-hidden="true"><i class="fa-solid fa-money-bill-trend-up"></i></span>
+          
+          <span class="section-rail__label">Constituency Allocations</span>
+        </a>
+      </li>
+    
+      <li class="section-rail__item">
+        
+        <a class="section-rail__link"
+           href="/analysis/official-sources/"
+           title="Official Source Library"
+           
+           >
+          
+            <span class="section-rail__icon section-rail__icon--t5" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+          
+          <span class="section-rail__label">Official Source Library</span>
+        </a>
+      </li>
+    
+  </ul>
+</nav>
+<div class="section-layout__main">
+      
+  <div class="container">
+    <p class="page-intro--text">Every Bill before the National Assembly, grouped by status. Click a Bill to see its full progress and details.</p>
+    
+
+<nav class="leg-subnav" aria-label="Legislative Trends sections">
+  <ul>
+    <li><a href="/legislative-trends/bills/" class="is-active">Bill Tracker</a></li>
+    <li><a href="/research-and-knowledge/voting-patterns/" class="">Voting Records</a></li>
+    <li><a href="/legislative-trends/motions/" class="">Motions</a></li>
+    <li><a href="/legislative-trends/questions/" class="">Questions</a></li>
+    <li><a href="/legislative-trends/acts/" class="">Acts</a></li>
+    <li><a href="/legislative-trends/petitions/" class="">Petitions</a></li>
+    <li><a href="/legislative-trends/statements/" class="">Statements</a></li>
+    
+    <li><a href="/legislative-trends/order-papers/" class="">Order Papers</a></li>
+    <li><a href="/legislative-trends/papers-laid/" class="">Papers Laid</a></li>
+    <li><a href="/democracy-tools/hansard/" class="">Hansard Records</a></li>
+    <li><a href="/mps-performance/committee-reports/" class="">Committee Reports</a></li>
+    <li><a href="/legislative-trends/timeline/" class="">Timeline</a></li>
+    <li><a href="/topics/" class="">Topics</a></li>
+    <li><a href="/legislative-trends/participate/" class="">Submit Your Views</a></li>
+  </ul>
+</nav>
+
+    
+<nav class="house-tabs" role="tablist" aria-label="Chamber">
+  <a class="house-tab is-active"
+     role="tab" aria-selected="true"
+     href="/legislative-trends/bills/?house=na">National Assembly</a>
+  <a class="house-tab"
+     role="tab" aria-selected="false"
+     href="/legislative-trends/bills/?house=senate">Senate</a>
+</nav>
+
+    
+
+    
+<div class="data-actions">
+  <a class="data-actions__btn"
+     href="?page=1&amp;format=csv"
+     rel="nofollow">&#8595; Download CSV</a>
+  <button type="button" class="data-actions__btn" onclick="window.print()">&#128424; Print / PDF</button>
+</div>
+
+    
+
+<div class="q-stats">
+  
+    
+      <button type="button" class="q-stat q-stat--drill"
+              data-drawer-url="/legislative-trends/bills/?page=1&amp;drill=total" data-drawer-title="Bills">
+        <span class="q-stat__num">352</span>
+        <span class="q-stat__lbl">Bills</span>
+      </button>
+    
+  
+    
+      <button type="button" class="q-stat q-stat--drill q-stat--ok"
+              data-drawer-url="/legislative-trends/bills/?page=1&amp;drill=active" data-drawer-title="In progress">
+        <span class="q-stat__num">189</span>
+        <span class="q-stat__lbl">In progress</span>
+      </button>
+    
+  
+    
+      <button type="button" class="q-stat q-stat--drill q-stat--ok"
+              data-drawer-url="/legislative-trends/bills/?page=1&amp;drill=assented" data-drawer-title="Signed into law">
+        <span class="q-stat__num">105</span>
+        <span class="q-stat__lbl">Signed into law</span>
+      </button>
+    
+  
+    
+      <button type="button" class="q-stat q-stat--drill"
+              data-drawer-url="/legislative-trends/bills/?page=1&amp;drill=terminal" data-drawer-title="Withdrawn / Lapsed">
+        <span class="q-stat__num">33</span>
+        <span class="q-stat__lbl">Withdrawn / Lapsed</span>
+      </button>
+    
+  
+    
+      <button type="button" class="q-stat q-stat--drill"
+              data-drawer-url="/legislative-trends/bills/?page=1&amp;drill=unrecorded" data-drawer-title="Stage not recorded">
+        <span class="q-stat__num">25</span>
+        <span class="q-stat__lbl">Stage not recorded</span>
+      </button>
+    
+  
+</div>
+
+
+
+    
+
+    <div class="billtrack">
+      <aside class="billtrack__side">
+        <form class="billtrack__filters" method="get">
+          <input type="hidden" name="house" value="na">
+          
+          
+          <h2 class="billtrack__side-title">Group &amp; filter Bills</h2>
+          <p class="billtrack__showing">Showing <strong>352</strong> of 352 Bills</p>
+          <label>Search</label>
+          <input type="search" name="q" value="" placeholder="Search for a Bill…">
+          
+          <label>Status</label>
+          <select name="stage">
+            <option value="">All statuses</option>
+            <option value="0" >First Reading</option><option value="1" >Second Reading</option><option value="2" >Committee of the Whole House</option><option value="3" >Third Reading</option><option value="4" >Presidential Assent</option>
+            <option value="terminal" >Withdrawn / Lapsed / Rejected</option>
+            <option value="unknown" >Stage not recorded</option>
+          </select>
+          
+          <label>Year</label>
+          <input type="number" name="year" value="" placeholder="e.g. 2026" min="2013" max="2030">
+          <button type="submit">Apply filters</button>
+          <a class="billtrack__clear" href="?house=na">Clear all</a>
+        </form>
+        
+        <div class="billtrack__legend">
+          <h3 class="billtrack__legend-title">Stage key</h3>
+          
+          <span><i class="s1"></i> 1. First Reading</span><span><i class="s2"></i> 2. Second Reading</span><span><i class="s3"></i> 3. Committee of the Whole House</span><span><i class="s4"></i> 4. Third Reading</span><span><i class="s5"></i> 5. Presidential Assent</span>
+          <span><i class="term"></i> Withdrawn / Lapsed</span>
+          <p class="billtrack__legend-note">Each bar runs left to right through the stages above. A stage is shown in full colour once the Bill has reached it, faded until then; the current stage carries a ring.</p>
+        </div>
+        
+      </aside>
+
+      <div class="billtrack__main">
+        <div class="billtrack__head">
+          <span class="billtrack__head-name">List of Bills (352)</span>
+          <span class="billtrack__head-track">Progress through the 5 legislative stages</span>
+        </div>
+        
+        
+          <section class="bt-group">
+            
+            <div class="bt-group__head">First Reading <span class="bt-group__count">86</span> <span class="bt-group__page-count">60 on this page</span></div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/865/">
+                  
+                  
+                  <span class="bt-row__name">The Alcoholic Drinks And Drugs Control Laws (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 63 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/865/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE ALCOHOLIC DRINKS AND DRUGS CONTROL LAWS(AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/442/">
+                  
+                  
+                  <span class="bt-row__name">The Architects Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 3 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/nelson-jack-wanami-wamboka/" title="Sponsor: Wamboka Wanami Jack Nelson">Wamboka Wanami Jack Nelson</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/442/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE ARCHITECTS BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/828/">
+                  
+                  
+                  <span class="bt-row__name">The Architectural and Quantity Surveying Practitioners Bill <span class="bt-row__year">2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/828/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Architectural and Quantity Surveying Practitioners Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/836/">
+                  
+                  
+                  <span class="bt-row__name">The Basic Education Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 50 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/836/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE BASIC EDUCATION BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/429/">
+                  
+                  
+                  <span class="bt-row__name">The Certified Governance Secretaries Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 17 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/429/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE CERTIFIED GOVERNANCE SECRETARIES BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/813/">
+                  
+                  
+                  <span class="bt-row__name">The Commission of Inquiry (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 23 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/gabriel-koshal-tongoyo/" title="Sponsor: Gabriel Koshal Tongoyo">Gabriel Koshal Tongoyo</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/813/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Commission of Inquiry (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/834/">
+                  
+                  
+                  <span class="bt-row__name">The county Governments retirement scheme bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 57 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/834/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The county Governments retirement scheme bill, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/844/">
+                  
+                  
+                  <span class="bt-row__name">The Creative Economy Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 48 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/844/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Creative Economy Bill, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/428/">
+                  
+                  
+                  <span class="bt-row__name">The Criminal Procedure Code (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 11 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/george-gitonga-murugara/" title="Sponsor: Murugara George Gitonga">Murugara George Gitonga</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/428/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE CRIMINAL PROCEDURE CODE (AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/815/">
+                  
+                  
+                  <span class="bt-row__name">The Crops Laws (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 30 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/815/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Crops Laws (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/817/">
+                  
+                  
+                  <span class="bt-row__name">The Films and Stage Plays (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 32 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/817/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Films and Stage Plays (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/814/">
+                  
+                  
+                  <span class="bt-row__name">The Foreign Service (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 24 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/charles-ngusya-nguna/" title="Sponsor: Ngusya Charles Nguna">Ngusya Charles Nguna</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/814/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Foreign Service (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/839/">
+                  
+                  
+                  <span class="bt-row__name">The Heraldry Bill, 2026. <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 45 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/839/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE HERALDRY BILL, 2026."
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/821/">
+                  
+                  
+                  <span class="bt-row__name">The Investment and Export Promotion Authority Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 37 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/821/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Investment and Export Promotion Authority Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/820/">
+                  
+                  
+                  <span class="bt-row__name">The Irrigation (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 35 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/820/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Irrigation (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/854/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Blood Cells, Tissues And Organs Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 18 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/854/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Blood Cells, Tissues And Organs Bill, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/827/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Economic Zones Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 46 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/827/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Economic Zones Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/842/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Institute Of Curriculum Development (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 54 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/842/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE KENYA INSTITUTE OF CURRICULUM DEVELOPMENT (AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/823/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Intellectual Property Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 40 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/823/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Intellectual Property Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/858/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya National Educational Assessments Council Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 51 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/858/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya National Educational Assessments Council Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/833/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya National Qualifications Framework (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 53 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/833/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE KENYA NATIONAL QUALIFICATIONS FRAMEWORK(AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/826/">
+                  
+                  
+                  <span class="bt-row__name">The Legal Metrology Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 43 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/826/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Legal Metrology Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/767/">
+                  
+                  
+                  <span class="bt-row__name">The Livestock Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 25 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/767/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Livestock Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/848/">
+                  
+                  
+                  <span class="bt-row__name">The Local Authorities Provident Fund (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 61 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/848/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE LOCAL AUTHORITIES PROVIDENT FUND (AMENDMENT) BILL, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/423/">
+                  
+                  
+                  <span class="bt-row__name">The Medical Practitioners and Dentists (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 10 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/duncan-maina-mathenge/" title="Sponsor: Mathenge Duncan Maina">Mathenge Duncan Maina</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/423/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Medical Practitioners and Dentists (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/419/">
+                  
+                  
+                  <span class="bt-row__name">The Microfinance Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 9 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/honcpa-kimani-francis-kuria/" title="Sponsor: Kimani Francis Kuria">Kimani Francis Kuria</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/419/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE MICROFINANCE BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/849/">
+                  
+                  
+                  <span class="bt-row__name">The National Coroners Service (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 22 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/849/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE NATIONAL CORONERS SERVICE (AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/851/">
+                  
+                  
+                  <span class="bt-row__name">The National Coroners Service Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 60 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/851/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE NATIONAL CORONERS SERVICE BILL, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/864/">
+                  
+                  
+                  <span class="bt-row__name">The Online Safety Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 69 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/864/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE ONLINE SAFETY BILL, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/427/">
+                  
+                  
+                  <span class="bt-row__name">The Penal Code (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 12 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/george-gitonga-murugara/" title="Sponsor: Murugara George Gitonga">Murugara George Gitonga</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/427/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE PENAL CODE(AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/812/">
+                  
+                  
+                  <span class="bt-row__name">The Pensions (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 19 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/jeremiah-omboko-milemba/" title="Sponsor: Omboko Milemba">Omboko Milemba</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/812/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Pensions (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/830/">
+                  
+                  
+                  <span class="bt-row__name">The Pre-Service Education And In Service Training Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 52 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/830/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE PRE-SERVICE EDUCATION AND IN SERVICE TRAINING BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/431/">
+                  
+                  
+                  <span class="bt-row__name">The Quantity Surveyors Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 6 of 2026</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/431/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE QUANTITY SURVEYORS BILL, 2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/816/">
+                  
+                  
+                  <span class="bt-row__name">The Regional Development Authorities Laws (Repeal) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 31 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/816/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Regional Development Authorities Laws (Repeal) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/859/">
+                  
+                  
+                  <span class="bt-row__name">The State Corporations (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 58 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/859/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The State Corporations (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/850/">
+                  
+                  
+                  <span class="bt-row__name">The Teachers Service Commission (Amendment) Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 64 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/850/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE TEACHERS SERVICE COMMISSION (AMENDMENT) BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/843/">
+                  
+                  
+                  <span class="bt-row__name">The Tertiary Education, Placement And Funding Bill, 2026 <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 49 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/843/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE TERTIARY EDUCATION,PLACEMENT AND FUNDING BILL,2026"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/819/">
+                  
+                  
+                  <span class="bt-row__name">The Water (Amendment) Bill <span class="bt-row__year">2026</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 34 of 2026</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/819/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Water (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/487/">
+                  
+                  
+                  <span class="bt-row__name">The Advocates (Amendment) Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 24 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/george-gitonga-murugara/" title="Sponsor: Murugara George Gitonga">Murugara George Gitonga</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/487/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE ADVOCATES (AMENDMENT) BILL,2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/517/">
+                  
+                  
+                  <span class="bt-row__name">The Assumption Of The Office Of President And Transition Of Executive Authority Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 1 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/anthony-kimani-ichungwah/" title="Sponsor: Ichung’wah Antony Kimani">Ichung’wah Antony Kimani</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/517/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE ASSUMPTION OF THE OFFICE OF PRESIDENT AND TRANSITION OF EXECUTIVE AUTHORITY BILL, 2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/762/">
+                  
+                  
+                  <span class="bt-row__name">The Constitution of Kenya (Amendment) (No. 2) Bill <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 29 of 2025</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/boss-gladys-jepkosgei/" title="Sponsor: Boss Gladys Jepkosgei">Boss Gladys Jepkosgei</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/762/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Constitution of Kenya (Amendment) (No.2) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/448/">
+                  
+                  
+                  <span class="bt-row__name">The Criminal Procedure Code (Amendment)Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 55 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/babu-owino-paul-ongili/" title="Sponsor: Babu Owino">Babu Owino</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/448/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE CRIMINAL PROCEDURE CODE (AMENDMENT)BILL,2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/446/">
+                  
+                  
+                  <span class="bt-row__name">The Education Laws (Amendment) Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 51 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/caroli-omondi/" title="Sponsor: Omondi Caroli">Omondi Caroli</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/446/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE EDUCATION LAWS (AMENDMENT) BILL,2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/861/">
+                  
+                  
+                  <span class="bt-row__name">The Equalisation Fund Appropriation Bill <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 7 of 2025</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 05/08/2025">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/861/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Equalisation Fund Appropriation Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/445/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Citizenship and Immigration (Amendment) Bill <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 53 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/baya-owen-yaa/" title="Sponsor: Baya Owen Yaa">Baya Owen Yaa</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/445/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Citizenship and Immigration (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/500/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Information and Communications (amendment) Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 9 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/marianne-kitany/" title="Sponsor: Kitany Marianne">Kitany Marianne</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/500/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Information and Communications (amendment) Bill, 2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/456/">
+                  
+                  
+                  <span class="bt-row__name">The Law Of Contract (Amendment) Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 49 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/mohamed-aden-abdi/" title="Sponsor: Mohamed Aden Daudi">Mohamed Aden Daudi</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/456/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE LAW OF CONTRACT (AMENDMENT) BILL,2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/761/">
+                  
+                  
+                  <span class="bt-row__name">The Micro and Small Enterprises (Amendment) Bill <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 25 of 2025</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/mukunji-john-gitonga-mwaniki/" title="Sponsor: Mukunji John Gitonga Mwaniki">Mukunji John Gitonga Mwaniki</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/761/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Micro and Small Enterprises (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/484/">
+                  
+                  
+                  <span class="bt-row__name">The National Addressing Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 31 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/john-machua-waithaka/" title="Sponsor: Waithaka John Machua">Waithaka John Machua</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/484/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE NATIONAL ADDRESSING BILL,2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/447/">
+                  
+                  
+                  <span class="bt-row__name">The Registration Of Persons (Amendment) Bill, 2025 <span class="bt-row__year">2025</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 52 of 2025</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/447/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE REGISTRATION OF PERSONS (AMENDMENT) BILL,2025"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/837/">
+                  
+                  
+                  <span class="bt-row__name">Senate Bill No. 10 Of 2024 - The Statutory Instruments (Amendment) Bill, 2024 <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 10 of 2024</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 06/08/2026">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/837/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="Senate Bill No. 10 of 2024 - THE STATUTORY INSTRUMENTS (AMENDMENT) BILL, 2024"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/832/">
+                  
+                  
+                  <span class="bt-row__name">Senate Bill No. 23 Of 2024 - The Environment Laws (Amendment) Bill, 2024 (1) <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 23 of 2024</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 06/08/2026">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/832/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="Senate Bill No. 23 of 2024 - THE ENVIRONMENT LAWS (AMENDMENT) BILL, 2024 (1)"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/840/">
+                  
+                  
+                  <span class="bt-row__name">Senate Bill No. 45 Of 2024 - The Sports ( Amendment) (No. 2) Bill, 2024 (1) <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 45 of 2024</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 06/08/2026">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/840/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="Senate Bill No. 45 of 2024 - THE SPORTS( AMENDMENT) (NO.2) BILL, 2024 (1)"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/560/">
+                  
+                  
+                  <span class="bt-row__name">The Assembly And Demonstration Bill, 2024 <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 28 of 2024</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/560/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="THE ASSEMBLY AND DEMONSTRATION BILL,2024"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/476/">
+                  
+                  
+                  <span class="bt-row__name">The County Assemblies Pensions Scheme Bill <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 14 of 2024</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 30/04/2025">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/476/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The County Assemblies Pensions Scheme Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/435/">
+                  
+                  
+                  <span class="bt-row__name">The County Governments Election Laws (Amendment) Bill (Senate Bill No. 2 of 2024) <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 2 of 2024</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 31/03/2026">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/435/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The County Governments Election Laws (Amendment) Bill (Senate Bill No. 2 of 2024)"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/857/">
+                  
+                  
+                  <span class="bt-row__name">The County Oversight and Accountability Bill <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 3 of 2024</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 06/08/2026">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/857/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The County Oversight and Accountability Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/462/">
+                  
+                  
+                  <span class="bt-row__name">The Creative Economy Support Bill (Senate Bill No. 30 of 2024) <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">Senate Bill No. 30 of 2024</span> <span class="bt-row__hastext" title="Full Bill text available (OCR extract)">Text</span> <span class="bt-row__hastext" title="Original Bill PDF available to download">PDF</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="Message from the Senate conveyed on 19/08/2025">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">Message from the Senate conve…</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/mayaka-irene-nyakerario/" title="Sponsor: Mayaka Irene Nyakerario">Mayaka Irene Nyakerario</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/462/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Creative Economy Support Bill (Senate Bill No. 30 of 2024)"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/751/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Roads Board (No. 2) (Amendment) Bill <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 20 of 2024</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/charles-gumini-gimose/" title="Sponsor: Charles Gumini Gimose">Charles Gumini Gimose</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/751/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Roads Board (No.2) (Amendment) Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+              
+              <div class="bt-row">
+                <a class="bt-row__link" href="/legislative-trends/bills/na/741/">
+                  
+                  
+                  <span class="bt-row__name">The Kenya Sign Language Bill <span class="bt-row__year">2024</span> <span class="bt-row__number" title="Printed by Parliament in its Bills Tracker.">National Assembly Bill No. 1 of 2024</span> <span class="bt-row__gap" title="Parliament's record does not yet give this Bill a dated First Reading, so it cannot be placed precisely in the session's timeline.">Introduction date not recorded</span></span>
+                  
+                  <span class="bt-track" title="First Reading">
+                    
+                      <span class="bt-seg bt-seg--s1 is-current" title="First Reading"></span><span class="bt-seg bt-seg--s2" title="Second Reading"></span><span class="bt-seg bt-seg--s3" title="Committee of the Whole House"></span><span class="bt-seg bt-seg--s4" title="Third Reading"></span><span class="bt-seg bt-seg--s5" title="Presidential Assent"></span>
+                    
+                  </span>
+                  
+                  <span class="bt-row__stage">First Reading</span>
+                </a>
+                
+                
+                  
+                  <a class="bt-row__sponsor" href="/mps-performance/national-assembly/13th-parliament/mohamed-umulkher-harun/" title="Sponsor: Umulkher Harun">Umulkher Harun</a>
+                  
+                
+                
+                <button type="button" class="bt-row__preview" data-modal-url="/legislative-trends/bills/na/741/?partial=1"
+                        data-drawer-size="wide" data-drawer-title="The Kenya Sign Language Bill"
+                        title="Read without leaving this page">Read</button>
+              </div>
+            
+          </section>
+        
+        
+
+<div class="container">
+  <div class="pagination-container">
+      <ul class="pagination">
+        
+          <li><span class="page_label page_chevron is-disabled">&laquo;</span></li>
+          <li><span class="page_label page_chevron is-disabled">&lsaquo;</span></li>
+        
+
+        
+          
+            <li class="active active_number_box"><span>1</span></li>
+          
+        
+          
+            <li><a class="live number_box" href="?page=2">2</a></li>
+          
+        
+          
+            <li><a class="live number_box" href="?page=3">3</a></li>
+          
+        
+          
+            <li><a class="live number_box" href="?page=4">4</a></li>
+          
+        
+          
+            <li><a class="live number_box" href="?page=5">5</a></li>
+          
+        
+          
+        
+
+        
+          <li class="active_ellipses"><a href="?page=6">&hellip;</a></li>
+        
+
+        
+          <li><a class="page_label page_chevron" href="?page=2" aria-label="Next page">&rsaquo;</a></li>
+          <li><a class="page_label page_chevron" href="?page=6" aria-label="Last page">&raquo;</a></li>
+        
+      </ul>
+  </div>
+</div>
+
+
+      </div>
+    </div>
+
+  </div>
+
+      
+      
+      </div></div>
+    </main>
+    <!-- END Main Content -->
+    <!-- Footer Content -->
+    
+      <footer id="mzalendo_footer" class="site-footer">
+  
+  <!-- Toast Notification -->
+  
+  <div class="footer-content">
+    <div class="container">
+      <div class="footer-logo">
+        <a href="/">
+          <svg class="svg-logo"
+               viewBox="0 0 836 255"
+               xmlns="http://www.w3.org/2000/svg"
+               xml:space="preserve"
+               fill-rule="evenodd" clip-rule="evenodd" stroke-linejoin="round" stroke-miterlimit="1.41421">
+            <title>Visit the Mzalendo Trust website</title>
+            <rect id="Landscape" x="0" y="0" width="836" height="255" fill="none" />
+            <clipPath id="_clip1">
+            <rect x="0" y="0" width="836" height="255" />
+            </clipPath>
+            <g clip-path="url(#_clip1)">
+            <g id="Banner">
+            <g id="background">
+            <path d="M78.91,0l-10.758,256l687.375,0l10.757,-256l-687.374,0Z" fill="#009f57" fill-rule="nonzero" />
+            <path d="M0,0l0,256l55.433,0l10.758,-256l-66.191,0Z" fill-rule="nonzero" />
+            <path d="M768.406,256l67.594,0l0,-256l-56.837,0l-10.757,256Z" fill="#c32810" fill-rule="nonzero" />
+            </g>
+            <g id="borders">
+            <path d="M77.809,0l-11.618,0l-10.758,256l12.72,0l10.757,-256l-1.101,0Z" fill="#fff" fill-rule="nonzero" />
+            <path d="M768.138,0l-1.853,0l-10.758,256l12.879,0l10.757,-256l-11.025,0Z" fill="#fff" fill-rule="nonzero" />
+            </g>
+            <g id="shield">
+            <path d="M193.882,93.272c0.648,1.176 1.283,2.398 1.886,3.632c0.558,1.137 1.084,2.276 1.572,3.391c-4.379,10.392 -6.598,21.111 -6.598,31.871c0,10.759 2.219,21.48 6.598,31.869c-0.47,1.075 -0.974,2.165 -1.534,3.313c-0.602,1.234 -1.235,2.456 -1.881,3.633c-5.882,10.713 -16.034,21.542 -19.879,21.542c-3.845,0 -13.997,-10.829 -19.879,-21.542c-0.647,-1.177 -1.28,-2.399 -1.881,-3.633c-0.56,-1.148 -1.065,-2.238 -1.534,-3.313c4.379,-10.389 6.597,-21.11 6.597,-31.869c0,-10.76 -2.218,-21.479 -6.597,-31.871c0.487,-1.115 1.015,-2.254 1.572,-3.391c0.603,-1.234 1.238,-2.456 1.885,-3.632c6.022,-10.944 16.151,-21.511 19.837,-21.511c3.685,0 13.816,10.567 19.836,21.511" fill="#c32810" fill-rule="nonzero" />
+            <path d="M167.326,97.169c0,-10.855 1.603,-20.15 3.965,-24.428c0.607,-0.412 1.193,-0.741 1.687,-0.94l0,51.918c-3.214,-2.242 -5.652,-13.273 -5.652,-26.55" fill="#fff" fill-rule="nonzero" />
+            <path d="M180.766,97.169c0,-10.855 -1.603,-20.15 -3.965,-24.428c-0.607,-0.412 -1.193,-0.741 -1.687,-0.94l0,51.918c3.214,-2.242 5.652,-13.273 5.652,-26.55" fill="#fff" fill-rule="nonzero" />
+            <path d="M180.766,167.11c0,10.855 -1.603,20.151 -3.965,24.428c-0.607,0.412 -1.193,0.742 -1.687,0.94l0,-51.918c3.214,2.243 5.652,13.273 5.652,26.55" fill="#fff" fill-rule="nonzero" />
+            <path d="M167.326,167.11c0,10.855 1.603,20.151 3.965,24.428c0.607,0.412 1.193,0.742 1.687,0.94l0,-51.918c-3.214,2.243 -5.652,13.273 -5.652,26.55" fill="#fff" fill-rule="nonzero" />
+            <path d="M179.273,132.141c0,-4.261 -2.341,-7.714 -5.227,-7.714c-2.887,0 -5.226,3.453 -5.226,7.714c0,4.259 2.339,7.712 5.226,7.712c2.886,0 5.227,-3.453 5.227,-7.712" fill="#fff" fill-rule="nonzero" />
+            <path d="M193.882,93.241c0.648,1.176 1.283,2.398 1.886,3.632c0.558,1.137 1.084,2.275 1.572,3.391c-4.379,10.392 -6.598,21.111 -6.598,31.871c0,10.759 2.219,21.48 6.598,31.869c-0.47,1.076 -0.974,2.165 -1.534,3.313c-0.602,1.235 -1.235,2.456 -1.881,3.633c-5.882,10.713 -16.034,21.573 -19.879,21.573c-3.845,0 -13.997,-10.86 -19.879,-21.573c-0.647,-1.177 -1.28,-2.398 -1.881,-3.633c-0.56,-1.148 -1.065,-2.237 -1.534,-3.313c4.379,-10.389 6.597,-21.11 6.597,-31.869c0,-10.76 -2.218,-21.479 -6.597,-31.871c0.487,-1.116 1.015,-2.254 1.572,-3.391c0.603,-1.234 1.238,-2.456 1.885,-3.632c6.022,-10.944 16.151,-21.48 19.837,-21.48c3.685,0 13.816,10.536 19.836,21.48m-19.837,101.846c4.515,0 14.004,-8.441 21.693,-22.116l13.736,23.762l3.03,-1.749l-14.835,-25.662c0.148,-0.295 0.307,-0.578 0.452,-0.874c0.666,-1.366 1.256,-2.652 1.804,-3.931l0.219,-0.507l-0.151,-0.353c4.296,-10.282 6.49,-20.881 6.49,-31.522c0,-10.64 -2.194,-21.242 -6.49,-31.525l0.151,-0.352l-0.219,-0.508c-0.564,-1.314 -1.183,-2.664 -1.844,-4.01c-0.123,-0.252 -0.259,-0.49 -0.384,-0.742l2.372,-4.112c2.113,-0.08 4.537,-1.739 5.556,-3.503c1.328,-2.301 12.921,-26.687 10.619,-28.016c-2.3,-1.328 -17.622,20.904 -18.95,23.206c-1.02,1.765 -1.244,4.693 -0.255,6.562l-1.273,2.208c-7.693,-13.702 -17.205,-22.162 -21.721,-22.162l0.002,0c-4.516,0 -14.029,8.46 -21.72,22.162l-1.274,-2.208c0.988,-1.869 0.765,-4.797 -0.255,-6.562c-1.328,-2.302 -16.651,-24.534 -18.951,-23.206c-2.301,1.329 9.292,25.715 10.619,28.016c1.02,1.764 3.445,3.423 5.557,3.503l2.371,4.112c-0.124,0.252 -0.26,0.49 -0.383,0.742c-0.66,1.346 -1.281,2.696 -1.844,4.01l-0.219,0.508l0.151,0.352c-4.297,10.283 -6.491,20.885 -6.491,31.525c0,10.641 2.194,21.24 6.491,31.522l-0.151,0.353l0.218,0.507c0.549,1.279 1.139,2.565 1.804,3.931c0.145,0.296 0.306,0.579 0.452,0.874l-14.834,25.662l3.03,1.749l13.736,-23.762c7.689,13.675 17.178,22.116 21.693,22.116l-0.002,0Z" fill-rule="nonzero" />
+            </g>
+            <g id="typeface">
+            <path d="M323.865,157.125l-8.23,0c-2.14,0 -2.636,-1.069 -2.715,-3.373l-0.905,-28.229l-0.164,0l-12.429,29.792c-0.658,1.645 -1.729,1.81 -2.798,1.81l-3.046,0c-1.566,0 -2.469,-0.246 -3.29,-1.891l-14.24,-29.711l-0.166,0l-0.495,29.051c0,2.305 -1.069,2.551 -2.795,2.551l-6.75,0c-1.894,0 -2.798,-0.658 -2.798,-2.386l0,-0.25l2.222,-51.847c0.084,-1.978 0.986,-2.634 2.551,-2.634l5.927,0c1.894,0 2.631,0.656 3.373,2.221l18.189,37.202l0.162,0l16.464,-37.202c0.659,-1.399 1.563,-2.221 3.375,-2.221l5.76,0c1.646,0 2.224,0.576 2.306,2.058l2.714,52.508l0,0.249c0,1.564 -0.739,2.302 -2.222,2.302" fill="#fff" fill-rule="nonzero" />
+            <path d="M378.032,157.125l-41.809,0c-1.234,0 -1.893,-0.987 -1.893,-2.138l0,-3.129c0,-1.152 0.163,-1.976 0.903,-3.044l25.68,-38.108l-0.084,-0.083l-22.879,0c-1.48,0 -2.386,-0.654 -2.386,-2.386l0,-6.256c0,-1.232 0.741,-1.973 1.975,-1.973l38.845,0c1.73,0 2.309,0.988 2.309,2.221l0,2.469c0,1.481 -0.165,2.88 -1.153,4.282l-25.352,37.448l0.082,0.081l25.682,0c1.396,0 2.221,0.742 2.221,2.385l0,5.845c0,1.399 -0.739,2.386 -2.141,2.386" fill="#fff" fill-rule="nonzero" />
+            <path d="M411.375,119.183c-0.58,-1.81 -1.072,-3.373 -1.485,-4.771l-0.163,0c-0.413,1.479 -0.909,3.125 -1.482,4.855l-5.186,16.132l13.499,0l-5.183,-16.216Zm24.444,37.943l-9.22,0c-1.977,0 -2.717,-0.904 -3.209,-2.302l-3.293,-9.548l-2.962,0l-14.485,0l-2.882,0l-3.291,9.875c-0.332,1.071 -0.99,1.975 -2.472,1.975l-9.382,0c-0.906,0 -1.316,-0.575 -1.316,-1.315c0,-0.332 0,-0.66 0.164,-0.987l19.588,-52.757c0.492,-1.236 1.237,-2.059 2.801,-2.059l8.474,0c1.648,0 2.555,0.741 2.965,1.809l19.999,52.43c0.164,0.493 0.246,0.904 0.246,1.232c0,0.989 -0.573,1.647 -1.725,1.647" fill="#fff" fill-rule="nonzero" />
+            <path d="M477.717,157.125l-31.275,0c-1.729,0 -2.633,-0.41 -2.633,-2.636l0,-52.18c0,-1.479 0.74,-2.301 2.301,-2.301l8.317,0c1.812,0 2.467,0.576 2.467,2.468l0,43.621l20.989,0c1.564,0 2.306,0.905 2.306,2.387l0,6.255c0,1.811 -1.074,2.386 -2.472,2.386" fill="#fff" fill-rule="nonzero" />
+            <path d="M521.592,157.125l-31.935,0c-1.894,0 -2.715,-0.492 -2.715,-2.551l0,-52.265c0,-1.396 0.74,-2.301 2.137,-2.301l32.758,0c1.316,0 2.061,0.656 2.061,1.479l0,0.414l-0.745,6.666c-0.163,1.728 -1.232,2.056 -3.206,2.056l-19.92,0l0,12.264l18.682,0c1.813,0 2.473,0.907 2.473,2.223l0,6.008c0,1.646 -0.825,2.385 -2.389,2.385l-18.766,0l0,13.006l21.484,0c1.479,0 2.387,0.658 2.387,2.221l0,6.093c0,1.564 -0.745,2.302 -2.306,2.302" fill="#fff" fill-rule="nonzero" />
+            <path d="M581.267,157.125l-6.997,0c-1.479,0 -2.714,-0.575 -3.621,-1.81l-24.526,-32.672l-0.164,0l0,32.015c0,1.809 -0.821,2.467 -2.468,2.467l-7.656,0c-1.894,0 -2.715,-0.41 -2.715,-2.386l0,-52.18c0,-2.141 0.985,-2.551 2.715,-2.551l6.913,0c1.646,0 2.469,0.49 3.375,1.728l24.526,32.921l0.167,0l0,-32.262c0,-1.811 0.905,-2.387 2.548,-2.387l7.987,0c2.141,0 2.301,1.151 2.301,2.551l0,52.015c0,2.141 -0.9,2.551 -2.385,2.551" fill="#fff" fill-rule="nonzero" />
+            <path d="M612.881,111.282l-4.608,0l0,34.731l5.843,0c8.23,0 16.46,-3.538 16.46,-17.365c0,-12.261 -6.091,-17.366 -17.695,-17.366m1.729,45.843l-16.79,0c-1.645,0 -2.633,-0.41 -2.633,-2.551l0,-51.932c0,-1.812 0.492,-2.634 2.714,-2.634l13.005,0c20.413,0 33.66,6.83 33.66,28.725c0,19.751 -13.247,28.392 -29.956,28.392" fill="#fff" fill-rule="nonzero" />
+            <path d="M677.001,109.886c-7.156,0 -12.013,6.337 -12.013,18.517c0,13.004 4.442,18.68 12.263,18.68c7.242,0 11.932,-5.841 11.932,-18.598c0,-13.25 -4.361,-18.599 -12.182,-18.599m-0.16,48.31c-16.547,0 -25.844,-11.767 -25.844,-29.462c0,-17.615 9.957,-29.961 26.339,-29.961c17.2,0 25.84,12.757 25.84,29.465c0,18.518 -10.865,29.958 -26.335,29.958" fill="#fff" fill-rule="nonzero" />
+            </g>
+            </g>
+            </g>
+          </svg>
+        </a>
+      </div>
+      <div class="footer-links">
+        <h2>Key Pages</h2>
+        <ul>
+          <li>
+            <a href="/research-and-knowledge/voting-patterns/">Voting Records</a>
+          </li>
+          <li>
+            <a href="/legislative-trends/timeline/">Parliament Activities Timeline</a>
+          </li>
+          <li>
+            <a href="/chat/">Ask Mzalendo Chatbot</a>
+          </li>
+        </ul>
+      </div>
+      <div class="footer-contact">
+        <h2>Contact Us</h2>
+        <p>PO Box 21765 - 00505 Nairobi,</p>
+        <p>
+          Phone: <a href="tel:+254726464063">+254 (0)726 464 063</a>
+        </p>
+        <p>
+          Email: <a href="mailto:info@mzalendo.com">info@mzalendo.com</a>
+        </p>
+      </div>
+      <div class="footer-social">
+        <h2>Socials</h2>
+        <ul>
+          <li>
+            <a href="https://x.com/MzalendoWatch"
+               target="_blank"
+               aria-label="X-Twitter">
+              <i class="fa-brands fa-x-twitter"></i>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.facebook.com/MzalendoWatch"
+               target="_blank"
+               aria-label="Facebook">
+              <i class="fa-brands fa-facebook"></i>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.linkedin.com/company/mzalendo-trust/"
+               target="_blank"
+               aria-label="LinkedIn">
+              <i class="fa-brands fa-linkedin"></i>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.youtube.com/user/MzalendoKenya"
+               target="_blank"
+               aria-label="YouTube">
+              <i class="fa-brands fa-youtube"></i>
+            </a>
+          </li>
+          <li>
+            <a href="https://open.spotify.com/show/1wSEzh5GVRNwVtzeN1fme1"
+               target="_blank"
+               aria-label="Spotify">
+              <i class="fa-brands fa-spotify"></i>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.instagram.com/mzalendowatch"
+               target="_blank"
+               aria-label="Instagram">
+              <i class="fab fa-instagram"></i>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.tiktok.com/@mzalendowatch"
+               target="_blank"
+               aria-label="TikTok">
+              <i class="fab fa-tiktok"></i>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="container">
+      <div class="footer-bottom-links">
+        <a href="/privacy-policy/">Privacy Policy</a>
+        <a href="/data-policy/">Data Policy</a>
+        <a href="/terms-of-service/">Terms of Service</a>
+      </div>
+      <div class="copyright">
+        © <span id="current-year"></span> Mzalendo Trust.
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+</footer>
+
+    
+    <!-- Footer Content -->
+    
+    
+      
+<div class="lmodal lmodal--drawer" id="lmodal" hidden>
+  <div class="lmodal__backdrop" data-modal-close></div>
+  <aside class="lmodal__dialog" role="dialog" aria-modal="true" aria-labelledby="lmodal-title">
+    <div class="lmodal__header">
+      <h2 class="lmodal__title" id="lmodal-title">Details</h2>
+      <button type="button" class="lmodal__close" data-modal-close aria-label="Close">&times;</button>
+    </div>
+    <div class="lmodal__body"></div>
+  </aside>
+</div>
+
+    
+    <!-- Global javascript -->
+    <script type="text/javascript" src="/static/js/core.7b35a7311662.js"></script>
+    <script type="text/javascript" src="/static/js/mobile-nav.2343cbcc9578.js"></script>
+    <script type="text/javascript" src="/static/js/drawer.7b8d306bc12a.js"></script>
+    
+    
+    
+    
+    <script type="text/javascript" src="/static/js/countdown.f4b360dbc1e1.js"></script>
+    
+    
+    
+    
+      <script defer src="/static/js/analytics.1e09f0ccd581.js"></script>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+      <script defer
+              src="https://mzalendo.com/_analytics/script.js"
+              data-website-id="c8ac5971-cd55-45ba-8487-6ab25edfff11"
+              data-host-url="https://mzalendo.com/_analytics"></script>
+    
+    
+    
+  </body>
+</html>
