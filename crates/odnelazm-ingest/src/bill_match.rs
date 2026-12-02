@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+use odnelazm::BillTrackerEntry;
 use uuid::Uuid;
 
 /// Identity fields of a stored bill: enough to recognise it again on the
@@ -131,6 +132,31 @@ impl BillMatcher {
     }
 }
 
+/// Drop tracker rows that landed on a bill another row also landed on.
+///
+/// Two rows claim the same bill when our stored row has no printed number and
+/// no year, so it cannot tell two years' namesakes apart. Neither row can be
+/// trusted then: the caller records both as unmatched and the bill keeps the
+/// stage it already had.
+pub fn drop_ambiguous(
+    matched: Vec<(Uuid, BillTrackerEntry)>,
+) -> (Vec<(Uuid, BillTrackerEntry)>, Vec<BillTrackerEntry>) {
+    let mut claims: HashMap<Uuid, usize> = HashMap::new();
+    for (bill_id, _) in &matched {
+        *claims.entry(*bill_id).or_default() += 1;
+    }
+    let mut kept = Vec::with_capacity(matched.len());
+    let mut ambiguous = Vec::new();
+    for (bill_id, entry) in matched {
+        if claims.get(&bill_id).is_some_and(|count| *count > 1) {
+            ambiguous.push(entry);
+        } else {
+            kept.push((bill_id, entry));
+        }
+    }
+    (kept, ambiguous)
+}
+
 /// "National Assembly Bill No. 63 of 2026" -> "nationalassemblybillno63of2026".
 /// Spacing and punctuation vary between the sources; letters and digits do not.
 fn number_key(number: &str) -> String {
@@ -172,6 +198,21 @@ mod tests {
             name: name.to_string(),
             bill_number: number.map(str::to_string),
             year,
+        }
+    }
+
+    fn entry(name: &str, year: Option<i32>) -> BillTrackerEntry {
+        BillTrackerEntry {
+            tracker_url: "https://mzalendo.com/legislative-trends/bills/na/1/".to_string(),
+            name: name.to_string(),
+            year,
+            house: None,
+            bill_number: None,
+            parliament: None,
+            stage: None,
+            stage_kind: odnelazm::BillStageKind::Unrecorded,
+            stage_date: None,
+            history: Vec::new(),
         }
     }
 
@@ -319,6 +360,62 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn a_stored_bill_with_no_year_still_matches_a_dated_tracker_row() {
+        // Hansard gave us the title but neither the number nor the year. One
+        // tracker row can still claim it; when two do, drop_ambiguous rejects
+        // both.
+        let matcher = BillMatcher::new(vec![bill(11, "Tribunals Bill", None, None)]);
+
+        assert_eq!(
+            matcher.find(
+                Some("National Assembly Bill No. 45 of 2023"),
+                "The Tribunals Bill",
+                Some(2023)
+            ),
+            Some(Uuid::from_u128(11))
+        );
+        assert_eq!(
+            matcher.find(None, "The Tribunals Bill, 2025", Some(2025)),
+            Some(Uuid::from_u128(11))
+        );
+    }
+
+    #[test]
+    fn a_bill_claimed_by_two_tracker_rows_keeps_no_stage() {
+        let matcher = BillMatcher::new(vec![
+            bill(11, "Tribunals Bill", None, None),
+            bill(12, "Finance Bill", None, Some(2024)),
+        ]);
+        let rows = vec![
+            (
+                matcher
+                    .find(None, "The Tribunals Bill", Some(2023))
+                    .unwrap(),
+                entry("The Tribunals Bill", Some(2023)),
+            ),
+            (
+                matcher
+                    .find(None, "The Tribunals Bill, 2025", Some(2025))
+                    .unwrap(),
+                entry("The Tribunals Bill, 2025", Some(2025)),
+            ),
+            (
+                matcher
+                    .find(None, "The Finance Bill, 2024", Some(2024))
+                    .unwrap(),
+                entry("The Finance Bill, 2024", Some(2024)),
+            ),
+        ];
+
+        let (kept, ambiguous) = drop_ambiguous(rows);
+
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].0, Uuid::from_u128(12));
+        assert_eq!(ambiguous.len(), 2);
+        assert!(ambiguous.iter().all(|e| e.name.contains("Tribunals")));
     }
 
     #[test]
