@@ -36,7 +36,8 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
 
 .PHONY: build check fmt sync-types ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
-        enrich-youtube enrich-standings enrich-all db-pull db-push metrics-up metrics-down metrics-logs
+        enrich-youtube enrich-standings enrich-bill-stages enrich-all db-pull db-push \
+        metrics-up metrics-down metrics-logs
 
 build:
 	cargo build -p odnelazm-ingest --release
@@ -125,8 +126,14 @@ enrich-youtube: build
 enrich-standings: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich standings --concurrency $(CONCURRENCY)
 
-enrich-all: enrich-youtube enrich-standings enrich-bill-mentions enrich-bill-journeys \
-            enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings
+# Bill stages (signed into law, passed, withdrawn) come from the bill tracker,
+# so this target needs no LLM either.
+enrich-bill-stages: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-stages --concurrency $(CONCURRENCY)
+
+enrich-all: enrich-youtube enrich-standings enrich-bill-stages enrich-bill-mentions \
+            enrich-bill-journeys enrich-bill-speakers enrich-topics enrich-topic-speakers \
+            enrich-sittings
 
 ## DB sync
 

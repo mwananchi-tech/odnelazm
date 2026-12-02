@@ -5,6 +5,7 @@ use uuid::Uuid;
 use odnelazm::{DataSource, HansardSitting, StandingEnd};
 
 use crate::Result;
+use crate::bill_match::BillIdentity;
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
 use crate::youtube::{SectionAnchor, TranscriptSegment};
 
@@ -487,6 +488,24 @@ pub trait DataStore: Send + Sync {
     /// they appeared in the latest roster. Standing checks need the members
     /// who already left the House, and the roster no longer lists them.
     async fn list_all_member_urls(&self) -> Result<Vec<(Uuid, String)>>;
+
+    /// Identity of every stored bill: id, name, printed number, year. Bill
+    /// matching happens in Rust over this list, so both sides of the
+    /// comparison share one normalizer.
+    async fn list_bill_identities(&self) -> Result<Vec<BillIdentity>>;
+
+    /// Record a bill's tracker stage and journey. Fresh tracker data is
+    /// truth, so these columns are replaced rather than coalesced.
+    async fn store_bill_tracker(
+        &self,
+        bill_id: Uuid,
+        entry: &odnelazm::BillTrackerEntry,
+    ) -> Result<()>;
+
+    /// Clear stage data on every bill the run did not refresh. Call this only
+    /// after a complete walk of the tracker, so a failed crawl never wipes
+    /// good data. Returns how many bills were cleared.
+    async fn clear_stale_bill_stages(&self, keep: &[Uuid]) -> Result<u64>;
 
     /// Enrich an existing member row with profile-page data.
     async fn update_member_profile(

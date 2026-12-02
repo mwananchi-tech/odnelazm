@@ -7,6 +7,7 @@ use odnelazm::{
 
 use crate::{
     Result,
+    bill_match::BillMatcher,
     embed::{Embedder, sitting_text},
     extract::{extract_bills, extract_speakers, extract_topics},
     metrics::MetricsSink,
@@ -514,6 +515,143 @@ impl<S: DataStore> IngestPipeline<S> {
         }
         Ok(ended)
     }
+
+    /// Refresh every bill's stage from mzalendo's bill tracker: whether it is
+    /// still moving through the House, passed, withdrawn, or signed into law,
+    /// with the date and the journey. Hansard only ever shows debate stages,
+    /// so the tracker is the only source for a bill's fate.
+    ///
+    /// Tracker bills we never debated cannot be matched and are recorded as
+    /// skipped, not failures: Hansard is the limit of what we ingest.
+    pub async fn ingest_bill_stages(&self, concurrency: usize) -> Result<u64> {
+        let run_id = self
+            .store
+            .start_ingestion_run(
+                "mzalendo-current",
+                serde_json::json!({
+                    "operation": "bill_stages", "dry_run": self.dry_run,
+                }),
+            )
+            .await?;
+        let bills = match self.store.list_bill_identities().await {
+            Ok(bills) => bills,
+            Err(error) => {
+                self.store
+                    .finish_ingestion_run(run_id, &failed_before_discovery(&error.to_string()))
+                    .await?;
+                return Err(error);
+            }
+        };
+        let matcher = BillMatcher::new(bills);
+        log::info!(
+            "bill stages: matching against {} stored bills...",
+            matcher.len()
+        );
+
+        let mut run = RunAccumulator::default();
+
+        // The listing tells us its last page; asking past the end is a 404.
+        const MAX_TRACKER_PAGES: u32 = 200;
+        let mut tracked = Vec::new();
+        let mut listing_failures = 0u64;
+        let mut last_page = 1u32;
+        let mut page = 1u32;
+        while page <= last_page && page <= MAX_TRACKER_PAGES {
+            match self.scraper.list_tracker_bills(page).await {
+                Ok(result) if result.entries.is_empty() => break,
+                Ok(result) => {
+                    last_page = result.last_page.max(page);
+                    tracked.extend(result.entries);
+                }
+                Err(error) => {
+                    run.record_failure(&format!("tracker page {page}"), "fetch", &error);
+                    listing_failures += 1;
+                }
+            }
+            page += 1;
+        }
+        run.discovered = tracked.len() as u64 + listing_failures;
+
+        let mut matched = Vec::new();
+        for entry in tracked {
+            match matcher.find(entry.bill_number.as_deref(), &entry.name, entry.year) {
+                Some(bill_id) => matched.push((bill_id, entry)),
+                None => run.record_unmatched(&entry),
+            }
+        }
+        log::info!(
+            "bill stages: {} tracked, {} matched, {} not in Hansard",
+            run.discovered,
+            matched.len(),
+            run.skipped
+        );
+
+        let mut kinds: std::collections::BTreeMap<&'static str, usize> =
+            std::collections::BTreeMap::new();
+        for chunk in matched.chunks(concurrency.max(1)) {
+            let fetches: Vec<_> = chunk
+                .iter()
+                .map(|(bill_id, entry)| async move {
+                    let result = self.scraper.get_tracker_bill(&entry.tracker_url).await;
+                    (*bill_id, entry, result)
+                })
+                .collect();
+
+            for (bill_id, listing, result) in futures::future::join_all(fetches).await {
+                match result {
+                    Ok(detail) => {
+                        *kinds.entry(detail.stage_kind.as_str()).or_default() += 1;
+                        let stored = if self.dry_run {
+                            Ok(())
+                        } else {
+                            self.store.store_bill_tracker(bill_id, &detail).await
+                        };
+                        match stored {
+                            Ok(()) => run.succeeded += 1,
+                            Err(error) => run.record_failure(&detail.tracker_url, "store", &error),
+                        }
+                    }
+                    Err(error) => {
+                        run.record_failure(&listing.tracker_url, "fetch_or_parse", &error)
+                    }
+                }
+            }
+        }
+
+        // Stage data is entirely tracker-derived, so anything this complete
+        // walk did not refresh is gone from the tracker. A partial walk keeps
+        // what it has rather than wiping rows it never looked at.
+        let mut cleared = 0u64;
+        if listing_failures == 0 && !self.dry_run {
+            let keep: Vec<uuid::Uuid> = matched.iter().map(|(id, _)| *id).collect();
+            match self.store.clear_stale_bill_stages(&keep).await {
+                Ok(count) => cleared = count,
+                Err(error) => run
+                    .operation_errors
+                    .push(format!("clear stale bill stages: {error}")),
+            }
+        }
+
+        let incomplete = run.is_incomplete();
+        self.store
+            .finish_ingestion_run(run_id, &run.completion())
+            .await?;
+        log::info!(
+            "bill stages: {} refreshed {:?}, {} unmatched, {} stale cleared, {} failed",
+            run.succeeded,
+            kinds,
+            run.skipped,
+            cleared,
+            run.failed
+        );
+        if incomplete {
+            return Err(crate::IngestError::Incomplete {
+                operation: "bill stages".to_owned(),
+                details: format!("{} tracker page(s) failed", run.failed),
+            });
+        }
+        Ok(run.succeeded)
+    }
 }
 
 #[derive(Debug, Default)]
@@ -524,6 +662,7 @@ struct RunAccumulator {
     failed: u64,
     already_ingested: u64,
     unsupported: Vec<serde_json::Value>,
+    unmatched: Vec<serde_json::Value>,
     failures: Vec<serde_json::Value>,
     operation_errors: Vec<String>,
     speakers_linked: u64,
@@ -546,6 +685,18 @@ impl RunAccumulator {
 
     fn unsupported_count(&self) -> u64 {
         self.unsupported.len() as u64
+    }
+
+    /// A bill the tracker knows but Hansard never debated. Expected, so it is
+    /// skipped rather than failed, and the name is kept for audit.
+    fn record_unmatched(&mut self, entry: &odnelazm::BillTrackerEntry) {
+        self.skipped += 1;
+        self.unmatched.push(serde_json::json!({
+            "reason": "not_in_hansard",
+            "name": entry.name,
+            "bill_number": entry.bill_number,
+            "tracker_url": entry.tracker_url,
+        }));
     }
 
     fn record_failure(&mut self, item: &str, stage: &str, error: &impl std::fmt::Display) {
@@ -589,6 +740,8 @@ impl RunAccumulator {
                 "already_ingested_count": self.already_ingested,
                 "unsupported_count": self.unsupported_count(),
                 "unsupported": self.unsupported,
+                "unmatched_count": self.unmatched.len(),
+                "unmatched": self.unmatched,
                 "failures": self.failures,
                 "operation_errors": self.operation_errors,
                 "speakers_linked_count": self.speakers_linked,
