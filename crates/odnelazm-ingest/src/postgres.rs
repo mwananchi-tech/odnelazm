@@ -49,6 +49,8 @@ const MEMBER_COUNTY_MIGRATION: &str = include_str!("../migrations/0023_member_co
 const MEMBER_STANDING_MIGRATION: &str = include_str!("../migrations/0024_member_standing.sql");
 #[cfg(test)]
 const BILL_STAGE_MIGRATION: &str = include_str!("../migrations/0025_bill_stage.sql");
+#[cfg(test)]
+const BILL_DOCUMENT_MIGRATION: &str = include_str!("../migrations/0026_bill_document.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -98,6 +100,8 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0024_member_standing.sql"),
     "\n",
     include_str!("../migrations/0025_bill_stage.sql"),
+    "\n",
+    include_str!("../migrations/0026_bill_document.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -1381,6 +1385,49 @@ impl DataStore for PostgresStore {
         Ok(result.rows_affected())
     }
 
+    async fn store_bill_document(
+        &self,
+        bill_id: Uuid,
+        document: Option<&odnelazm::BillDocument>,
+    ) -> Result<()> {
+        sqlx::query(
+            r#"
+            UPDATE bills SET
+                document_url        = $1,
+                document_kind       = $2,
+                document_checked_at = now()
+            WHERE id = $3
+            "#,
+        )
+        .persistent(false)
+        .bind(document.map(|d| d.url.as_str()))
+        .bind(document.map(|d| d.kind.as_str()))
+        .bind(bill_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    async fn list_bills_needing_documents(&self, max_age_days: i64) -> Result<Vec<(Uuid, String)>> {
+        let rows: Vec<(Uuid, String)> = sqlx::query_as(
+            r#"
+            SELECT id, tracker_url
+            FROM bills
+            WHERE tracker_url IS NOT NULL
+              AND (
+                    document_checked_at IS NULL
+                 OR document_checked_at < now() - make_interval(days => $1::int)
+              )
+            ORDER BY document_checked_at NULLS FIRST, id
+            "#,
+        )
+        .persistent(false)
+        .bind(max_age_days)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
+    }
+
     async fn update_member_profile(&self, member_id: Uuid, e: &MemberProfileData) -> Result<()> {
         let positions = serde_json::to_value(&e.positions)?;
         let committees = serde_json::to_value(&e.committees)?;
@@ -1990,14 +2037,14 @@ impl DataStore for PostgresStore {
 #[cfg(test)]
 mod tests {
     use super::{
-        BILL_STAGE_MIGRATION, DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
-        FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
-        INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
-        MEMBER_COUNTY_MIGRATION, MEMBER_STANDING_MIGRATION, MIGRATIONS,
-        SITTING_PARLIAMENT_MIGRATION, SITTING_SECTION_TIMESTAMPS_MIGRATION,
-        SITTING_TRANSCRIPT_SEGMENTS_MIGRATION, SITTING_YOUTUBE_TRANSCRIPT_MIGRATION,
-        SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION, UPDATE_CANONICAL_MEMBER_SQL,
-        UPDATE_SITTING_SQL,
+        BILL_DOCUMENT_MIGRATION, BILL_STAGE_MIGRATION, DERIVED_RECONCILIATION_MIGRATION,
+        FIND_CANONICAL_MEMBER_SQL, FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL,
+        FIND_MEMBER_SOURCE_BY_URL_SQL, INGESTION_RUN_ACCOUNTING_MIGRATION,
+        INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL, MEMBER_COUNTY_MIGRATION,
+        MEMBER_STANDING_MIGRATION, MIGRATIONS, SITTING_PARLIAMENT_MIGRATION,
+        SITTING_SECTION_TIMESTAMPS_MIGRATION, SITTING_TRANSCRIPT_SEGMENTS_MIGRATION,
+        SITTING_YOUTUBE_TRANSCRIPT_MIGRATION, SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION,
+        UPDATE_CANONICAL_MEMBER_SQL, UPDATE_SITTING_SQL,
     };
 
     #[test]
@@ -2037,7 +2084,9 @@ mod tests {
         assert!(timestamps_position < county_position);
         assert!(county_position < standing_position);
         assert!(standing_position < bill_stage_position);
-        assert!(MIGRATIONS.ends_with(BILL_STAGE_MIGRATION));
+        let bill_document_position = MIGRATIONS.find(BILL_DOCUMENT_MIGRATION).unwrap();
+        assert!(bill_stage_position < bill_document_position);
+        assert!(MIGRATIONS.ends_with(BILL_DOCUMENT_MIGRATION));
     }
 
     #[test]

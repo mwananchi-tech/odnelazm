@@ -36,7 +36,8 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
 
 .PHONY: build check fmt sync-types ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
-        enrich-youtube enrich-standings enrich-bill-stages enrich-all db-pull db-push \
+        enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents enrich-all \
+        db-pull db-push \
         metrics-up metrics-down metrics-logs
 
 build:
@@ -131,7 +132,13 @@ enrich-standings: build
 enrich-bill-stages: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-stages --concurrency $(CONCURRENCY)
 
-enrich-all: enrich-youtube enrich-standings enrich-bill-stages enrich-bill-mentions \
+# The parliament.go.ke file each bill's tracker page links: the bill's own
+# text for most, the Bills Tracker PDF for the rest. No LLM.
+enrich-bill-documents: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-documents --concurrency $(CONCURRENCY)
+
+enrich-all: enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents \
+            enrich-bill-mentions \
             enrich-bill-journeys enrich-bill-speakers enrich-topics enrich-topic-speakers \
             enrich-sittings
 

@@ -662,7 +662,105 @@ impl<S: DataStore> IngestPipeline<S> {
         }
         Ok(run.succeeded)
     }
+
+    /// Record the parliament.go.ke file each bill's tracker page links: the
+    /// bill's own text for most bills, the Bills Tracker PDF for the rest.
+    ///
+    /// Only bills whose link is missing or older than
+    /// [`DOCUMENT_REFRESH_DAYS`] are fetched, so a nightly run after the first
+    /// walk is cheap.
+    pub async fn ingest_bill_documents(&self, concurrency: usize) -> Result<u64> {
+        let run_id = self
+            .store
+            .start_ingestion_run(
+                "mzalendo-current",
+                serde_json::json!({
+                    "operation": "bill_documents", "dry_run": self.dry_run,
+                }),
+            )
+            .await?;
+        let bills = match self
+            .store
+            .list_bills_needing_documents(DOCUMENT_REFRESH_DAYS)
+            .await
+        {
+            Ok(bills) => bills,
+            Err(error) => {
+                self.store
+                    .finish_ingestion_run(run_id, &failed_before_discovery(&error.to_string()))
+                    .await?;
+                return Err(error);
+            }
+        };
+        let mut run = RunAccumulator {
+            discovered: bills.len() as u64,
+            ..RunAccumulator::default()
+        };
+        log::info!(
+            "bill documents: checking {} bill(s) whose link is missing or stale...",
+            bills.len()
+        );
+
+        let mut kinds: std::collections::BTreeMap<&'static str, usize> =
+            std::collections::BTreeMap::new();
+        for chunk in bills.chunks(concurrency.max(1)) {
+            let fetches: Vec<_> = chunk
+                .iter()
+                .map(|(bill_id, tracker_url)| async move {
+                    let result = self.scraper.get_tracker_bill(tracker_url).await;
+                    (*bill_id, tracker_url, result)
+                })
+                .collect();
+
+            for (bill_id, tracker_url, result) in futures::future::join_all(fetches).await {
+                match result {
+                    Ok(detail) => {
+                        let kind = detail
+                            .document
+                            .as_ref()
+                            .map(|document| document.kind.as_str())
+                            .unwrap_or("none");
+                        *kinds.entry(kind).or_default() += 1;
+                        let stored = if self.dry_run {
+                            Ok(())
+                        } else {
+                            self.store
+                                .store_bill_document(bill_id, detail.document.as_ref())
+                                .await
+                        };
+                        match stored {
+                            Ok(()) => run.succeeded += 1,
+                            Err(error) => run.record_failure(tracker_url, "store", &error),
+                        }
+                    }
+                    Err(error) => run.record_failure(tracker_url, "fetch_or_parse", &error),
+                }
+            }
+        }
+
+        let incomplete = run.is_incomplete();
+        self.store
+            .finish_ingestion_run(run_id, &run.completion())
+            .await?;
+        log::info!(
+            "bill documents: {} checked {:?}, {} failed",
+            run.succeeded,
+            kinds,
+            run.failed
+        );
+        if incomplete {
+            return Err(crate::IngestError::Incomplete {
+                operation: "bill documents".to_owned(),
+                details: format!("{} bill(s) failed", run.failed),
+            });
+        }
+        Ok(run.succeeded)
+    }
 }
+
+/// How long a stored document link is trusted before it is looked up again.
+/// A bill's page rarely changes, so this is a cheap periodic refresh.
+const DOCUMENT_REFRESH_DAYS: i64 = 30;
 
 #[derive(Debug, Default)]
 struct RunAccumulator {
