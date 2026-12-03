@@ -213,6 +213,7 @@ mod tests {
             stage_kind: odnelazm::BillStageKind::Unrecorded,
             stage_date: None,
             history: Vec::new(),
+            document: None,
         }
     }
 

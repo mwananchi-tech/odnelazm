@@ -170,6 +170,36 @@ pub struct BillTrackerEntry {
     pub stage_date: Option<NaiveDate>,
     /// Stages the bill has been through, oldest first.
     pub history: Vec<BillStage>,
+    /// The parliament.go.ke file this record was read from, when the page
+    /// names one.
+    pub document: Option<BillDocument>,
+}
+
+/// A document on parliament.go.ke that mzalendo links a bill to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BillDocument {
+    pub url: String,
+    pub kind: BillDocumentKind,
+}
+
+/// Which document the link points at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BillDocumentKind {
+    /// The bill's own text, which is what most tracker records link to.
+    Bill,
+    /// The Bills Tracker PDF, which lists a bill's progress rather than its
+    /// text. Mzalendo links this for bills it has no checked copy of.
+    Tracker,
+}
+
+impl BillDocumentKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bill => "bill",
+            Self::Tracker => "tracker",
+        }
+    }
 }
 
 /// One page of the bill tracker listing. `last_page` comes from the

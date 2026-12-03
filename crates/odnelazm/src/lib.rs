@@ -7,7 +7,8 @@ pub mod unified;
 pub use types::House;
 pub use unified::scraper::{HansardScraper, ScraperError};
 pub use unified::types::{
-    Bill, BillStage, BillStageKind, BillTrackerEntry, BillTrackerPage, Contribution, DataSource,
-    HansardListing, HansardListingKind, HansardSection, HansardSitting, HansardSubsection, Member,
-    MemberProfile, ParliamentaryActivity, SittingListOptions, StandingEnd, VoteRecord,
+    Bill, BillDocument, BillDocumentKind, BillStage, BillStageKind, BillTrackerEntry,
+    BillTrackerPage, Contribution, DataSource, HansardListing, HansardListingKind, HansardSection,
+    HansardSitting, HansardSubsection, Member, MemberProfile, ParliamentaryActivity,
+    SittingListOptions, StandingEnd, VoteRecord,
 };

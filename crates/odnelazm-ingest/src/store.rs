@@ -507,6 +507,19 @@ pub trait DataStore: Send + Sync {
     /// good data. Returns how many bills were cleared.
     async fn clear_stale_bill_stages(&self, keep: &[Uuid]) -> Result<u64>;
 
+    /// Record the parliament.go.ke document a bill's tracker page links. A
+    /// page with no document still records the check, so it is not refetched
+    /// on every run.
+    async fn store_bill_document(
+        &self,
+        bill_id: Uuid,
+        document: Option<&odnelazm::BillDocument>,
+    ) -> Result<()>;
+
+    /// Bills whose tracker page we can read and whose document link is
+    /// missing or older than `max_age_days`, oldest check first.
+    async fn list_bills_needing_documents(&self, max_age_days: i64) -> Result<Vec<(Uuid, String)>>;
+
     /// Enrich an existing member row with profile-page data.
     async fn update_member_profile(
         &self,

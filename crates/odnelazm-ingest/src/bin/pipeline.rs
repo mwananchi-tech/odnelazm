@@ -244,6 +244,7 @@ impl EnrichCmd {
             EnrichTarget::Youtube => self.run_youtube(store, metrics).await,
             EnrichTarget::Standings => self.run_standings(pipeline).await,
             EnrichTarget::BillStages => self.run_bill_stages(pipeline).await,
+            EnrichTarget::BillDocuments => self.run_bill_documents(pipeline).await,
         }
     }
 
@@ -914,6 +915,14 @@ impl EnrichCmd {
             Err(error) => log::error!("bill stages failed: {error}"),
         }
     }
+
+    /// Record the document each bill's tracker page links. Needs no LLM.
+    async fn run_bill_documents(&self, pipeline: &IngestPipeline<PostgresStore>) {
+        match pipeline.ingest_bill_documents(self.concurrency).await {
+            Ok(checked) => log::info!("bill documents: {checked} bill(s) checked"),
+            Err(error) => log::error!("bill documents failed: {error}"),
+        }
+    }
 }
 
 #[derive(ValueEnum, Clone)]
@@ -927,6 +936,7 @@ enum EnrichTarget {
     Youtube,
     Standings,
     BillStages,
+    BillDocuments,
 }
 
 impl Display for EnrichTarget {
@@ -941,6 +951,7 @@ impl Display for EnrichTarget {
             Self::Youtube => write!(f, "youtube"),
             Self::Standings => write!(f, "standings"),
             Self::BillStages => write!(f, "bill-stages"),
+            Self::BillDocuments => write!(f, "bill-documents"),
         }
     }
 }
