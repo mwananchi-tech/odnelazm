@@ -91,6 +91,7 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `standings` | **No LLM.** Re-reads every member profile for the "Not currently serving" banner and records why service ended (deceased, resigned, recalled, term ended) with the date and citation | — | `members.standing_end`, `members.standing_ended_on`, `members.standing_note`, `members.standing_source_url` |
 | `bill-stages` | **No LLM.** Reads mzalendo's bill tracker and records where each bill stands (signed into law, passed, withdrawn or lapsed, still in the House) with the stage date and journey | — | `bills.tracker_url`, `bills.stage`, `bills.stage_kind`, `bills.stage_date`, `bills.stage_history` |
 | `bill-documents` | **No LLM.** Reads the parliament.go.ke file each bill's tracker page links, and whether it is the bill's own text or the Bills Tracker PDF | — | `bills.document_url`, `bills.document_kind`, `bills.document_checked_at` |
+| `bill-names` | **No LLM.** Corrects bill names that Hansard derived from section headings ("Message Passage Of The Finance Bill"), taking the tracker's official title where it agrees, and folds the duplicate bills those wrong names created into one row | — | `bills.name`, `bills.name_source`, `bills.name_checked_at`; merged bills' debates move to the survivor |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
@@ -157,6 +158,57 @@ tracker PDF as the bill.
 Only bills with no link yet, or one checked more than 30 days ago, are fetched,
 which keeps a nightly run to a handful of pages after the first complete walk.
 A page with no link still records the check, so it is not refetched every run.
+
+## The bill-names target (no LLM)
+
+Hansard names a bill by the day's agenda item, not by the bill. "Message Passage
+Of The County Governments Additional Allocations Bill" and "Committee Of The
+Whole House The County Governments Additional Allocations Bill" are one bill, and
+they arrive as two rows. Some headings carry no name at all: "Reduction Of The
+Publication Period Of A Specified Bill" only makes sense with the tracker page
+that gives its title.
+
+`bill-names` reads every stored bill (tracker pages whose title is more than 30
+days old are refetched) and decides, deterministically, what each is called:
+
+1. **Clean the transcript name.** Procedural prefixes are stripped until the
+   name is the bill's own. A name is only rewritten when a prefix was actually
+   removed, so an already-clean name never changes.
+2. **Take the tracker title when it is safe.** The official title replaces the
+   name only when the stored and official printed numbers agree and the two
+   names describe the same bill (`similar_bill_names`). A tracker page that
+   names a different bill is ignored, and a title that only reworded ours
+   ("Appropriations" for "Appropriation") does not overwrite it. A name that
+   already is the tracker title outranks any spelling cleaned from a heading.
+3. **Merge duplicates.** Rows whose cleaned names match after punctuation and
+   casing (`alnum_key`) are the same bill unless their printed numbers
+   contradict it. The year a bill was debated is not evidence: one bill is
+   often debated across two years. A row with no number joins the bill of the
+   year it was debated, or the most complete one. Rows with the identical
+   printed number also merge when their names describe the same bill
+   ("Allocation" and "Allocations", "Co-ordination" and "Coordination");
+   unrelated bills do share printed numbers in Hansard, but never similar
+   names. The survivor is the most complete row: numbered, tracker linked,
+   already correctly named, most debated. Its debates, speakers and counts
+   move across; colliding mentions and speaker rows are combined rather than
+   dropped, and any summary whose input changed is marked stale, never
+   cleared.
+4. **Tell recurring bills apart.** Appropriation, Finance, Division of Revenue
+   and their like come back every year under the same name. The most debated
+   bill keeps the plain name; the rest become "Name, 2025", then "Name, 2025
+   (Senate Bill No. 8 of 2026)" if that is taken too. Grouping ignores these
+   suffixes, so a later run keeps each bill on the name it was given. A name
+   that could not be placed is logged and left alone.
+
+Renames run inside one transaction behind unique temporary names, so a swap
+cannot trip the unique constraint. Merges delete the duplicate row only after
+every debate and speaker has been repointed, and the whole plan is applied
+atomically: a failure leaves every name as it was.
+
+The extractor is deliberately left alone. It has no way to know that today's
+"Finance Bill" is a different bill from last year's, so fixing names belongs in a
+target that can see every bill at once, and this target also absorbs the
+procedural names future ingests add.
 
 ## Metrics
 

@@ -1,4 +1,5 @@
 pub mod bill_match;
+pub mod bill_name;
 pub mod embed;
 pub mod enricher;
 pub mod error;
