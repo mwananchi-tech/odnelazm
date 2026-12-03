@@ -90,6 +90,7 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `youtube` | **No LLM.** Links each sitting to its archived Parliament live stream and stores the stream's auto-generated transcript | — | `sittings.youtube_url`, `sittings.youtube_transcript` |
 | `standings` | **No LLM.** Re-reads every member profile for the "Not currently serving" banner and records why service ended (deceased, resigned, recalled, term ended) with the date and citation | — | `members.standing_end`, `members.standing_ended_on`, `members.standing_note`, `members.standing_source_url` |
 | `bill-stages` | **No LLM.** Reads mzalendo's bill tracker and records where each bill stands (signed into law, passed, withdrawn or lapsed, still in the House) with the stage date and journey | — | `bills.tracker_url`, `bills.stage`, `bills.stage_kind`, `bills.stage_date`, `bills.stage_history` |
+| `bill-documents` | **No LLM.** Reads the parliament.go.ke file each bill's tracker page links, and whether it is the bill's own text or the Bills Tracker PDF | — | `bills.document_url`, `bills.document_kind`, `bills.document_checked_at` |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
@@ -143,6 +144,19 @@ timeline.
 
 A tracker bill we never debated cannot be matched, which is expected and
 recorded as skipped, not failed. Failed fetches do fail the run.
+
+## The bill-documents target (no LLM)
+
+A bill's tracker page names the parliament.go.ke file mzalendo read the record
+from, and that file is the bill's own text for most bills. `bill-documents`
+fetches that page again and stores the link with its kind: `bill` for the
+bill's text, `tracker` for the Bills Tracker PDF that mzalendo falls back to
+when it has no checked copy. The kind is kept so the site never labels a
+tracker PDF as the bill.
+
+Only bills with no link yet, or one checked more than 30 days ago, are fetched,
+which keeps a nightly run to a handful of pages after the first complete walk.
+A page with no link still records the check, so it is not refetched every run.
 
 ## Metrics
 

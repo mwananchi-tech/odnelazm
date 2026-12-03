@@ -5,9 +5,9 @@ use regex::Regex;
 use scraper::{ElementRef, Html, Selector, error::SelectorErrorKind};
 
 use super::types::{
-    Bill, BillStage, BillStageKind, BillTrackerEntry, BillTrackerPage, HansardListing,
-    HansardListingKind, House, Member, MemberProfile, ParliamentaryActivity, StandingEnd,
-    VoteRecord,
+    Bill, BillDocument, BillDocumentKind, BillStage, BillStageKind, BillTrackerEntry,
+    BillTrackerPage, HansardListing, HansardListingKind, House, Member, MemberProfile,
+    ParliamentaryActivity, StandingEnd, VoteRecord,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -50,6 +50,12 @@ static RE_STANDING_DATE: LazyLock<Regex> = LazyLock::new(|| {
 static RE_ACTIVITY_TOTALS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(\d+)\s+counted contributions.*?,\s*(\d+)\s+of them")
         .expect("invalid regex: activity totals")
+});
+
+/// The source document a bill tracker page names in its JSON-LD
+/// (`"isBasedOn": "https://www.parliament.go.ke/..."`).
+static JSON_LD_SOURCE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#""isBasedOn"\s*:\s*"([^"]+)""#).expect("invalid regex: bill source document")
 });
 
 fn elem_text(element: ElementRef) -> String {
@@ -873,6 +879,30 @@ pub fn parse_bill_tracker(html: &str, url: &str) -> Result<BillTrackerEntry, Par
         .and_then(|text| text.rsplit(" on ").next().and_then(parse_stage_date))
         .or_else(|| history.last().and_then(|s| s.date));
 
+    // The page links the parliament.go.ke file it was read from, which is the
+    // bill's own text for most bills and the Bills Tracker for the rest. The
+    // structured-data field is the primary source; the action link is what
+    // older pages carry instead.
+    let document = JSON_LD_SOURCE
+        .captures(html)
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().replace("&amp;", "&"))
+        .map(|url| BillDocument {
+            kind: document_kind(&url),
+            url,
+        })
+        .or_else(|| {
+            let actions_sel = Selector::parse("p.bill-actions a[href]").ok()?;
+            document
+                .select(&actions_sel)
+                .filter_map(|a| a.value().attr("href"))
+                .find(|href| href.starts_with("http"))
+                .map(|href| BillDocument {
+                    url: href.replace("&amp;", "&"),
+                    kind: document_kind(href),
+                })
+        });
+
     Ok(BillTrackerEntry {
         tracker_url: url.to_string(),
         name,
@@ -887,7 +917,17 @@ pub fn parse_bill_tracker(html: &str, url: &str) -> Result<BillTrackerEntry, Par
         stage,
         stage_date,
         history,
+        document,
     })
+}
+
+/// The tracker PDF names itself in the file name ("BILLS TRACKER AS AT ...").
+fn document_kind(url: &str) -> BillDocumentKind {
+    if url.to_uppercase().contains("TRACKER") {
+        BillDocumentKind::Tracker
+    } else {
+        BillDocumentKind::Bill
+    }
 }
 
 /// Parse one page of the bill tracker listing. Rows carry identity and the
@@ -962,6 +1002,7 @@ pub fn parse_bill_tracker_list(html: &str, page_url: &str) -> Result<BillTracker
                 stage,
                 stage_date: None,
                 history: Vec::new(),
+                document: None,
             })
         })
         .collect();
@@ -1626,6 +1667,50 @@ mod tests {
         assert_eq!(
             bill.history.last().map(|s| s.label.as_str()),
             Some("Presidential Assent")
+        );
+
+        // Mzalendo has no checked copy of this bill, so its record links the
+        // Bills Tracker instead. The link is still worth keeping, labelled
+        // for what it is.
+        let document = bill.document.expect("page links its source document");
+        assert_eq!(document.kind, BillDocumentKind::Tracker);
+        assert!(
+            document.url.contains("parliament.go.ke") && document.url.ends_with(".pdf"),
+            "unexpected document url: {}",
+            document.url
+        );
+    }
+
+    #[test]
+    fn test_bill_tracker_document_is_the_bills_own_text() {
+        let html = fs::read_to_string("fixtures/current/Bill_Tracker_unrecorded")
+            .expect("Failed to read fixture");
+        let url = "https://mzalendo.com/legislative-trends/bills/na/871/";
+
+        let bill = parse_bill_tracker(&html, url).expect("Failed to parse bill tracker page");
+        let document = bill.document.expect("page links its source document");
+
+        assert_eq!(document.kind, BillDocumentKind::Bill);
+        assert!(
+            document.url.contains("CONSUMER%20PROTECTION"),
+            "unexpected document url: {}",
+            document.url
+        );
+    }
+
+    #[test]
+    fn test_bill_tracker_document_kind_reads_the_file_name() {
+        assert_eq!(
+            document_kind(
+                "https://www.parliament.go.ke/sites/default/files/2026-10/BILLS%20TRACKER%20AS%20AT%20THURSDAY%2C%208TH%20OCTOBER%202026_2.pdf"
+            ),
+            BillDocumentKind::Tracker
+        );
+        assert_eq!(
+            document_kind(
+                "https://www.parliament.go.ke/sites/default/files/2026-11/THE%20CONSUMER%20PROTECTION%20%28AMENDMENT%29%20BILL%2C2026.pdf"
+            ),
+            BillDocumentKind::Bill
         );
     }
 
