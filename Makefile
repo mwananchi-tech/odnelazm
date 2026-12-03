@@ -36,7 +36,8 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
 
 .PHONY: build check fmt sync-types ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
-        enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents enrich-all \
+        enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents enrich-bill-names \
+        enrich-all \
         db-pull db-push \
         metrics-up metrics-down metrics-logs
 
@@ -137,7 +138,14 @@ enrich-bill-stages: build
 enrich-bill-documents: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-documents --concurrency $(CONCURRENCY)
 
+# Bill names: strip the procedural heading Hansard used and take the tracker's
+# official title where it agrees, then fold the duplicate rows into one bill.
+# No LLM.
+enrich-bill-names: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-names --concurrency $(CONCURRENCY)
+
 enrich-all: enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents \
+            enrich-bill-names \
             enrich-bill-mentions \
             enrich-bill-journeys enrich-bill-speakers enrich-topics enrich-topic-speakers \
             enrich-sittings

@@ -6,6 +6,7 @@ use odnelazm::{DataSource, HansardSitting, StandingEnd};
 
 use crate::Result;
 use crate::bill_match::BillIdentity;
+use crate::bill_name::{BillNamePlan, BillNamingState};
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
 use crate::youtube::{SectionAnchor, TranscriptSegment};
 
@@ -519,6 +520,16 @@ pub trait DataStore: Send + Sync {
     /// Bills whose tracker page we can read and whose document link is
     /// missing or older than `max_age_days`, oldest check first.
     async fn list_bills_needing_documents(&self, max_age_days: i64) -> Result<Vec<(Uuid, String)>>;
+
+    /// Every bill with the fields the naming target reads: current name,
+    /// printed number, year, earliest debate year, tracker link, debate count,
+    /// and when the tracker page last named it.
+    async fn list_bills_for_naming(&self) -> Result<Vec<BillNamingState>>;
+
+    /// Apply a naming plan in one transaction: rename bills, then fold each
+    /// duplicate into its survivor so no debate is lost. `checked` names the
+    /// bills whose tracker page was read this run. Returns (renamed, merged).
+    async fn apply_bill_names(&self, plan: &BillNamePlan, checked: &[Uuid]) -> Result<(u64, u64)>;
 
     /// Enrich an existing member row with profile-page data.
     async fn update_member_profile(

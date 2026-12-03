@@ -3,12 +3,13 @@ use sqlx::{PgPool, Postgres, Transaction};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use odnelazm::HansardSitting;
 
 use crate::{
     Result,
     bill_match::BillIdentity,
+    bill_name::{BillNamePlan, BillNamingState},
     extract::{ExtractedBillMention, ExtractedTopic},
     store::{
         BillMentionContext, DataStore, IngestionRunCompletion, MemberProfileData, MemberRecord,
@@ -51,6 +52,8 @@ const MEMBER_STANDING_MIGRATION: &str = include_str!("../migrations/0024_member_
 const BILL_STAGE_MIGRATION: &str = include_str!("../migrations/0025_bill_stage.sql");
 #[cfg(test)]
 const BILL_DOCUMENT_MIGRATION: &str = include_str!("../migrations/0026_bill_document.sql");
+#[cfg(test)]
+const BILL_NAME_MIGRATION: &str = include_str!("../migrations/0027_bill_name.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -102,6 +105,8 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0025_bill_stage.sql"),
     "\n",
     include_str!("../migrations/0026_bill_document.sql"),
+    "\n",
+    include_str!("../migrations/0027_bill_name.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -1428,6 +1433,388 @@ impl DataStore for PostgresStore {
         Ok(rows)
     }
 
+    async fn list_bills_for_naming(&self) -> Result<Vec<BillNamingState>> {
+        let rows: Vec<(
+            Uuid,
+            String,
+            Option<String>,
+            Option<i32>,
+            Option<NaiveDate>,
+            Option<String>,
+            i64,
+            Option<chrono::DateTime<chrono::Utc>>,
+        )> = sqlx::query_as(
+            r#"
+            SELECT b.id, b.name, b.bill_number, b.year,
+                   (SELECT min(bm.date) FROM bill_mentions bm WHERE bm.bill_id = b.id),
+                   b.tracker_url,
+                   (SELECT count(*) FROM bill_mentions bm WHERE bm.bill_id = b.id),
+                   b.name_checked_at
+            FROM bills b
+            ORDER BY b.id
+            "#,
+        )
+        .persistent(false)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(id, name, bill_number, year, first_debate, tracker_url, debates, checked)| {
+                    BillNamingState {
+                        id,
+                        name,
+                        bill_number,
+                        year,
+                        debated_year: first_debate.map(|date| date.year()),
+                        tracker_url,
+                        mention_count: debates,
+                        name_checked_at: checked,
+                    }
+                },
+            )
+            .collect())
+    }
+
+    async fn apply_bill_names(&self, plan: &BillNamePlan, checked: &[Uuid]) -> Result<(u64, u64)> {
+        if plan.renames.is_empty() && plan.merges.is_empty() && checked.is_empty() {
+            return Ok((0, 0));
+        }
+        let mut tx = self.pool.begin().await?;
+
+        if !plan.merges.is_empty() {
+            let duplicates: Vec<Uuid> = plan.merges.iter().map(|merge| merge.duplicate).collect();
+            let survivors: Vec<Uuid> = plan.merges.iter().map(|merge| merge.survivor).collect();
+
+            sqlx::query(
+                r#"
+                CREATE TEMP TABLE bill_merge_map (
+                    duplicate UUID PRIMARY KEY,
+                    survivor  UUID NOT NULL
+                ) ON COMMIT DROP
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query(
+                r#"
+                INSERT INTO bill_merge_map (duplicate, survivor)
+                SELECT * FROM UNNEST($1::uuid[], $2::uuid[])
+                "#,
+            )
+            .persistent(false)
+            .bind(&duplicates)
+            .bind(&survivors)
+            .execute(&mut *tx)
+            .await?;
+
+            // Two bills named for the same debate can hold the same mention
+            // slot. Those mentions fold into one row before the rest move.
+            sqlx::query(
+                r#"
+                CREATE TEMP TABLE bill_mention_map (
+                    duplicate UUID PRIMARY KEY,
+                    survivor  UUID NOT NULL
+                ) ON COMMIT DROP
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query(
+                r#"
+                WITH slots AS (
+                    SELECT bm.id, bm.sitting_id, bm.stage,
+                           COALESCE(m.survivor, bm.bill_id) AS survivor,
+                           (m.duplicate IS NULL) AS on_survivor
+                    FROM bill_mentions bm
+                    LEFT JOIN bill_merge_map m ON m.duplicate = bm.bill_id
+                    WHERE bm.bill_id IN (SELECT duplicate FROM bill_merge_map)
+                       OR bm.bill_id IN (SELECT survivor FROM bill_merge_map)
+                ), ranked AS (
+                    SELECT id,
+                           first_value(id) OVER (
+                               PARTITION BY survivor, sitting_id, stage
+                               ORDER BY on_survivor DESC, id
+                           ) AS target
+                    FROM slots
+                )
+                INSERT INTO bill_mention_map (duplicate, survivor)
+                SELECT id, target FROM ranked WHERE id <> target
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            sqlx::query(
+                r#"
+                WITH totals AS (
+                    SELECT mm.survivor,
+                           sum(dm.speech_count)::int AS speech_count,
+                           bool_or(dm.active) AS active,
+                           (array_agg(dm.section_title
+                                      ORDER BY length(dm.section_title) DESC))[1]
+                               AS section_title
+                    FROM bill_mention_map mm
+                    JOIN bill_mentions dm ON dm.id = mm.duplicate
+                    GROUP BY mm.survivor
+                ), moved AS (
+                    SELECT DISTINCT ON (mm.survivor)
+                           mm.survivor, dm.summary, dm.summary_model,
+                           dm.summary_input_hash, dm.summary_prompt_version,
+                           dm.summary_generated_at, dm.summary_stale_at
+                    FROM bill_mention_map mm
+                    JOIN bill_mentions dm ON dm.id = mm.duplicate
+                    WHERE dm.summary IS NOT NULL
+                    ORDER BY mm.survivor, dm.summary_generated_at DESC NULLS LAST
+                )
+                UPDATE bill_mentions sm SET
+                    speech_count = sm.speech_count + t.speech_count,
+                    section_title = CASE
+                        WHEN length(t.section_title) > length(sm.section_title)
+                        THEN t.section_title ELSE sm.section_title END,
+                    active = sm.active OR t.active,
+                    summary = COALESCE(sm.summary, mv.summary),
+                    summary_model = CASE WHEN sm.summary IS NULL
+                        THEN mv.summary_model ELSE sm.summary_model END,
+                    summary_input_hash = CASE WHEN sm.summary IS NULL
+                        THEN mv.summary_input_hash ELSE sm.summary_input_hash END,
+                    summary_prompt_version = CASE WHEN sm.summary IS NULL
+                        THEN mv.summary_prompt_version ELSE sm.summary_prompt_version END,
+                    summary_generated_at = CASE WHEN sm.summary IS NULL
+                        THEN mv.summary_generated_at ELSE sm.summary_generated_at END,
+                    -- The merged row is a new input, so an existing summary
+                    -- has to be regenerated rather than trusted.
+                    summary_stale_at = CASE WHEN sm.summary IS NOT NULL
+                        THEN now() ELSE mv.summary_stale_at END
+                FROM totals t
+                LEFT JOIN moved mv ON mv.survivor = t.survivor
+                WHERE sm.id = t.survivor
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            // One speaker can appear in both rows. Aggregate first so the
+            // upsert never touches the same key twice.
+            sqlx::query(
+                r#"
+                INSERT INTO bill_mention_speakers AS bms (
+                    bill_mention_id, speaker_id, speech_count, contributions_text,
+                    active, first_seen_at, last_seen_at, input_hash
+                )
+                SELECT mm.survivor, d.speaker_id,
+                       sum(d.speech_count)::int,
+                       string_agg(DISTINCT d.contributions_text, E'\n'),
+                       bool_or(d.active),
+                       min(d.first_seen_at),
+                       max(d.last_seen_at),
+                       max(d.input_hash)
+                FROM bill_mention_map mm
+                JOIN bill_mention_speakers d ON d.bill_mention_id = mm.duplicate
+                GROUP BY mm.survivor, d.speaker_id
+                ON CONFLICT (bill_mention_id, speaker_id) DO UPDATE SET
+                    -- Colliding mentions come from different sections, so
+                    -- counts add up unless the same speech was copied twice.
+                    speech_count = CASE
+                        WHEN strpos(bms.contributions_text,
+                                    EXCLUDED.contributions_text) > 0
+                        THEN greatest(bms.speech_count, EXCLUDED.speech_count)
+                        ELSE bms.speech_count + EXCLUDED.speech_count
+                    END,
+                    contributions_text = CASE
+                        WHEN bms.contributions_text IS NULL
+                        THEN EXCLUDED.contributions_text
+                        WHEN EXCLUDED.contributions_text IS NULL
+                        THEN bms.contributions_text
+                        WHEN strpos(bms.contributions_text,
+                                    EXCLUDED.contributions_text) > 0
+                        THEN bms.contributions_text
+                        ELSE concat_ws(E'\n', bms.contributions_text,
+                                       EXCLUDED.contributions_text)
+                    END,
+                    summary_stale_at = CASE WHEN bms.summary IS NOT NULL
+                        THEN now() ELSE bms.summary_stale_at END,
+                    first_seen_at = least(bms.first_seen_at, EXCLUDED.first_seen_at),
+                    last_seen_at = greatest(bms.last_seen_at, EXCLUDED.last_seen_at),
+                    active = bms.active OR EXCLUDED.active
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            sqlx::query(
+                r#"
+                DELETE FROM bill_mentions
+                WHERE id IN (SELECT duplicate FROM bill_mention_map)
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            sqlx::query(
+                r#"
+                UPDATE bill_mentions bm SET bill_id = m.survivor
+                FROM bill_merge_map m
+                WHERE bm.bill_id = m.duplicate
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            // Keep whatever the survivor was missing. When both rows have a
+            // journey summary the survivor's stands and the other is stale.
+            sqlx::query(
+                r#"
+                UPDATE bills b SET
+                    bill_number = COALESCE(b.bill_number, d.bill_number),
+                    year = COALESCE(b.year, d.year),
+                    sponsor = COALESCE(b.sponsor, d.sponsor),
+                    sponsor_id = COALESCE(b.sponsor_id, d.sponsor_id),
+                    tracker_url = COALESCE(b.tracker_url, d.tracker_url),
+                    stage = COALESCE(b.stage, d.stage),
+                    stage_kind = COALESCE(b.stage_kind, d.stage_kind),
+                    stage_date = COALESCE(b.stage_date, d.stage_date),
+                    stage_history = COALESCE(b.stage_history, d.stage_history),
+                    stage_checked_at = greatest(
+                        b.stage_checked_at, d.stage_checked_at),
+                    document_url = COALESCE(b.document_url, d.document_url),
+                    document_kind = COALESCE(b.document_kind, d.document_kind),
+                    document_checked_at = greatest(
+                        b.document_checked_at, d.document_checked_at),
+                    name_source = COALESCE(b.name_source, d.name_source),
+                    name_checked_at = greatest(
+                        b.name_checked_at, d.name_checked_at),
+                    summary = COALESCE(b.summary, d.summary),
+                    summary_model = CASE WHEN b.summary IS NULL
+                        THEN d.summary_model ELSE b.summary_model END,
+                    summary_input_hash = CASE WHEN b.summary IS NULL
+                        THEN d.summary_input_hash ELSE b.summary_input_hash END,
+                    summary_prompt_version = CASE WHEN b.summary IS NULL
+                        THEN d.summary_prompt_version ELSE b.summary_prompt_version END,
+                    summary_generated_at = CASE WHEN b.summary IS NULL
+                        THEN d.summary_generated_at ELSE b.summary_generated_at END,
+                    summary_stale_at = CASE
+                        WHEN b.summary IS NOT NULL THEN now()
+                        ELSE d.summary_stale_at END,
+                    updated_at = now()
+                FROM (
+                    SELECT DISTINCT ON (m.survivor)
+                           m.survivor AS survivor_id, dup.*
+                    FROM bill_merge_map m
+                    JOIN bills dup ON dup.id = m.duplicate
+                    ORDER BY m.survivor,
+                             (dup.tracker_url IS NULL),
+                             (dup.bill_number IS NULL),
+                             dup.updated_at DESC
+                ) d
+                WHERE b.id = d.survivor_id
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            sqlx::query(
+                r#"
+                DELETE FROM bills WHERE id IN (SELECT duplicate FROM bill_merge_map)
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+        }
+
+        let renamed = plan.renames.len() as u64;
+        if !plan.renames.is_empty() {
+            let ids: Vec<Uuid> = plan.renames.iter().map(|rename| rename.bill_id).collect();
+            let names: Vec<&str> = plan
+                .renames
+                .iter()
+                .map(|rename| rename.name.as_str())
+                .collect();
+            let sources: Vec<Option<&str>> = plan
+                .renames
+                .iter()
+                .map(|rename| rename.source.as_str())
+                .collect();
+
+            sqlx::query(
+                r#"
+                CREATE TEMP TABLE bill_rename_map (
+                    id     UUID PRIMARY KEY,
+                    name   TEXT NOT NULL,
+                    source TEXT
+                ) ON COMMIT DROP
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query(
+                r#"
+                INSERT INTO bill_rename_map (id, name, source)
+                SELECT * FROM UNNEST($1::uuid[], $2::text[], $3::text[])
+                "#,
+            )
+            .persistent(false)
+            .bind(&ids)
+            .bind(&names)
+            .bind(&sources)
+            .execute(&mut *tx)
+            .await?;
+
+            // Park every renamed row on a unique placeholder first, so two
+            // bills can swap names without tripping the unique constraint.
+            sqlx::query(
+                r#"
+                UPDATE bills SET name = '__tmp__' || id::text
+                WHERE id IN (SELECT id FROM bill_rename_map)
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query(
+                r#"
+                UPDATE bills b SET
+                    name = r.name,
+                    name_source = r.source,
+                    summary_stale_at = CASE WHEN b.summary IS NOT NULL
+                        THEN now() ELSE b.summary_stale_at END,
+                    updated_at = now()
+                FROM bill_rename_map r
+                WHERE b.id = r.id
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+        }
+
+        if !checked.is_empty() {
+            sqlx::query(
+                r#"
+                UPDATE bills SET name_checked_at = now()
+                WHERE id = ANY($1::uuid[])
+                "#,
+            )
+            .persistent(false)
+            .bind(checked)
+            .execute(&mut *tx)
+            .await?;
+        }
+
+        tx.commit().await?;
+        Ok((renamed, plan.merges.len() as u64))
+    }
+
     async fn update_member_profile(&self, member_id: Uuid, e: &MemberProfileData) -> Result<()> {
         let positions = serde_json::to_value(&e.positions)?;
         let committees = serde_json::to_value(&e.committees)?;
@@ -2037,14 +2424,15 @@ impl DataStore for PostgresStore {
 #[cfg(test)]
 mod tests {
     use super::{
-        BILL_DOCUMENT_MIGRATION, BILL_STAGE_MIGRATION, DERIVED_RECONCILIATION_MIGRATION,
-        FIND_CANONICAL_MEMBER_SQL, FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL,
-        FIND_MEMBER_SOURCE_BY_URL_SQL, INGESTION_RUN_ACCOUNTING_MIGRATION,
-        INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL, MEMBER_COUNTY_MIGRATION,
-        MEMBER_STANDING_MIGRATION, MIGRATIONS, SITTING_PARLIAMENT_MIGRATION,
-        SITTING_SECTION_TIMESTAMPS_MIGRATION, SITTING_TRANSCRIPT_SEGMENTS_MIGRATION,
-        SITTING_YOUTUBE_TRANSCRIPT_MIGRATION, SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION,
-        UPDATE_CANONICAL_MEMBER_SQL, UPDATE_SITTING_SQL,
+        BILL_DOCUMENT_MIGRATION, BILL_NAME_MIGRATION, BILL_STAGE_MIGRATION,
+        DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
+        FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
+        INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
+        MEMBER_COUNTY_MIGRATION, MEMBER_STANDING_MIGRATION, MIGRATIONS,
+        SITTING_PARLIAMENT_MIGRATION, SITTING_SECTION_TIMESTAMPS_MIGRATION,
+        SITTING_TRANSCRIPT_SEGMENTS_MIGRATION, SITTING_YOUTUBE_TRANSCRIPT_MIGRATION,
+        SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION, UPDATE_CANONICAL_MEMBER_SQL,
+        UPDATE_SITTING_SQL,
     };
 
     #[test]
@@ -2086,7 +2474,9 @@ mod tests {
         assert!(standing_position < bill_stage_position);
         let bill_document_position = MIGRATIONS.find(BILL_DOCUMENT_MIGRATION).unwrap();
         assert!(bill_stage_position < bill_document_position);
-        assert!(MIGRATIONS.ends_with(BILL_DOCUMENT_MIGRATION));
+        let bill_name_position = MIGRATIONS.find(BILL_NAME_MIGRATION).unwrap();
+        assert!(bill_document_position < bill_name_position);
+        assert!(MIGRATIONS.ends_with(BILL_NAME_MIGRATION));
     }
 
     #[test]

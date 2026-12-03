@@ -188,6 +188,11 @@ struct EnrichCmd {
     /// Number of concurrent LLM requests
     #[arg(long, default_value_t = 4)]
     concurrency: usize,
+
+    /// Read and plan, but write nothing. Supported by the targets that need no
+    /// model: standings, bill-stages, bill-documents and bill-names.
+    #[arg(long)]
+    dry_run: bool,
 }
 
 impl EnrichCmd {
@@ -245,6 +250,7 @@ impl EnrichCmd {
             EnrichTarget::Standings => self.run_standings(pipeline).await,
             EnrichTarget::BillStages => self.run_bill_stages(pipeline).await,
             EnrichTarget::BillDocuments => self.run_bill_documents(pipeline).await,
+            EnrichTarget::BillNames => self.run_bill_names(pipeline).await,
         }
     }
 
@@ -923,6 +929,15 @@ impl EnrichCmd {
             Err(error) => log::error!("bill documents failed: {error}"),
         }
     }
+
+    /// Give bills the names they actually have and fold the duplicates those
+    /// wrong names created. Needs no LLM.
+    async fn run_bill_names(&self, pipeline: &IngestPipeline<PostgresStore>) {
+        match pipeline.ingest_bill_names(self.concurrency).await {
+            Ok(bills) => log::info!("bill names: {bills} bill(s) on record"),
+            Err(error) => log::error!("bill names failed: {error}"),
+        }
+    }
 }
 
 #[derive(ValueEnum, Clone)]
@@ -937,6 +952,7 @@ enum EnrichTarget {
     Standings,
     BillStages,
     BillDocuments,
+    BillNames,
 }
 
 impl Display for EnrichTarget {
@@ -952,6 +968,7 @@ impl Display for EnrichTarget {
             Self::Standings => write!(f, "standings"),
             Self::BillStages => write!(f, "bill-stages"),
             Self::BillDocuments => write!(f, "bill-documents"),
+            Self::BillNames => write!(f, "bill-names"),
         }
     }
 }
@@ -1011,12 +1028,14 @@ async fn main() {
                         .with_metrics(Arc::new(PrometheusPushSink::new(url, "odnelazm-pipeline")));
                     IngestPipeline::new(scraper, store)
                         .with_summarizer(llm)
+                        .with_dry_run(cmd.dry_run)
                         .with_metrics(PrometheusPushSink::new(url, "odnelazm-pipeline"))
                 }
                 None => {
                     let llm = cmd.summarizer();
                     IngestPipeline::new(scraper, store)
                         .with_summarizer(llm)
+                        .with_dry_run(cmd.dry_run)
                         .with_metrics(NoopSink)
                 }
             };

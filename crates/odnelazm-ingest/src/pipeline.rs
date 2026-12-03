@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use uuid::Uuid;
 
 use odnelazm::{
     DataSource, HansardListing, HansardListingKind, HansardScraper, HansardSitting,
@@ -8,6 +9,7 @@ use odnelazm::{
 use crate::{
     Result,
     bill_match::{BillMatcher, drop_ambiguous},
+    bill_name::OfficialTitle,
     embed::{Embedder, sitting_text},
     extract::{extract_bills, extract_speakers, extract_topics},
     metrics::MetricsSink,
@@ -756,11 +758,177 @@ impl<S: DataStore> IngestPipeline<S> {
         }
         Ok(run.succeeded)
     }
+
+    /// Correct bill names that Hansard handed us as section headings, and fold
+    /// the duplicate rows they created into one bill each.
+    ///
+    /// The transcript names a bill by the day's agenda ("Message Passage Of The
+    /// Finance Bill"), so one bill arrives under several names. The tracker
+    /// page states the official title; where it agrees with what we have, it
+    /// wins. A name only changes when the cleaner can explain it, and two rows
+    /// only merge when nothing contradicts them being one bill, so a bad plan
+    /// leaves names alone rather than inventing them.
+    pub async fn ingest_bill_names(&self, concurrency: usize) -> Result<u64> {
+        let run_id = self
+            .store
+            .start_ingestion_run(
+                "mzalendo-current",
+                serde_json::json!({
+                    "operation": "bill_names", "dry_run": self.dry_run,
+                }),
+            )
+            .await?;
+        let bills = match self.store.list_bills_for_naming().await {
+            Ok(bills) => bills,
+            Err(error) => {
+                self.store
+                    .finish_ingestion_run(run_id, &failed_before_discovery(&error.to_string()))
+                    .await?;
+                return Err(error);
+            }
+        };
+
+        // A bill's title comes from its own tracker page. Bills without one
+        // still take part in the plan, but only their transcript name can be
+        // cleaned.
+        let due: Vec<_> = bills
+            .iter()
+            .filter(|bill| {
+                bill.tracker_url.is_some()
+                    && bill.name_checked_at.is_none_or(|checked| {
+                        checked < chrono::Utc::now() - chrono::Duration::days(NAME_REFRESH_DAYS)
+                    })
+            })
+            .collect();
+
+        let mut run = RunAccumulator {
+            discovered: bills.len() as u64,
+            ..RunAccumulator::default()
+        };
+        log::info!(
+            "bill names: {} bill(s) on record, reading {} tracker page(s)...",
+            bills.len(),
+            due.len()
+        );
+
+        let mut official: std::collections::HashMap<Uuid, OfficialTitle> =
+            std::collections::HashMap::new();
+        let mut checked: Vec<Uuid> = Vec::with_capacity(due.len());
+        for chunk in due.chunks(concurrency.max(1)) {
+            let fetches: Vec<_> = chunk
+                .iter()
+                .map(|bill| async move {
+                    let url = bill.tracker_url.clone().unwrap_or_default();
+                    let result = self.scraper.get_tracker_bill(&url).await;
+                    (bill.id, url, result)
+                })
+                .collect();
+
+            for (bill_id, tracker_url, result) in futures::future::join_all(fetches).await {
+                match result {
+                    Ok(entry) => {
+                        checked.push(bill_id);
+                        official.insert(
+                            bill_id,
+                            OfficialTitle {
+                                name: entry.name,
+                                number: entry.bill_number,
+                            },
+                        );
+                    }
+                    Err(error) => run.record_failure(&tracker_url, "fetch_or_parse", &error),
+                }
+            }
+        }
+
+        // A title missing from the plan could let two bills merge on a name
+        // that was only a heading, so a failed page stops the run.
+        if run.failed > 0 {
+            run.skipped = run.discovered.saturating_sub(run.failed);
+            self.store
+                .finish_ingestion_run(run_id, &run.completion())
+                .await?;
+            return Err(crate::IngestError::Incomplete {
+                operation: "bill names".to_owned(),
+                details: format!("{} tracker page(s) failed; no names changed", run.failed),
+            });
+        }
+
+        let plan = crate::bill_name::plan_names(&bills, &official);
+        for (current, wanted) in &plan.unresolved {
+            log::warn!("bill names: cannot rename '{current}' to '{wanted}': name taken");
+        }
+
+        if self.dry_run {
+            for rename in &plan.renames {
+                log::info!(
+                    "bill names: would rename {} -> {}",
+                    bills
+                        .iter()
+                        .find(|bill| bill.id == rename.bill_id)
+                        .map(|bill| bill.name.as_str())
+                        .unwrap_or("?"),
+                    rename.name
+                );
+            }
+            for merge in &plan.merges {
+                log::info!(
+                    "bill names: would merge {} into {}",
+                    bills
+                        .iter()
+                        .find(|bill| bill.id == merge.duplicate)
+                        .map(|bill| bill.name.as_str())
+                        .unwrap_or("?"),
+                    bills
+                        .iter()
+                        .find(|bill| bill.id == merge.survivor)
+                        .map(|bill| bill.name.as_str())
+                        .unwrap_or("?")
+                );
+            }
+            log::info!(
+                "bill names: dry run, would rename {} and merge {} of {} bill(s)",
+                plan.renames.len(),
+                plan.merges.len(),
+                bills.len()
+            );
+        } else {
+            // The plan is applied in one transaction, so a failure leaves
+            // every bill as it was and the whole run failed.
+            let (renamed, merged) = match self.store.apply_bill_names(&plan, &checked).await {
+                Ok(counts) => counts,
+                Err(error) => {
+                    run.record_failure("bill names plan", "apply", &error);
+                    run.failed = run.discovered;
+                    self.store
+                        .finish_ingestion_run(run_id, &run.completion())
+                        .await?;
+                    return Err(error);
+                }
+            };
+            log::info!(
+                "bill names: {} renamed, {} merged, {} bill(s) on record",
+                renamed,
+                merged,
+                bills.len() as u64 - merged
+            );
+        }
+
+        run.succeeded = run.discovered;
+        self.store
+            .finish_ingestion_run(run_id, &run.completion())
+            .await?;
+        Ok(run.succeeded)
+    }
 }
 
 /// How long a stored document link is trusted before it is looked up again.
 /// A bill's page rarely changes, so this is a cheap periodic refresh.
 const DOCUMENT_REFRESH_DAYS: i64 = 30;
+
+/// How long a tracker title is trusted before the page is read again. Names
+/// change less often than stages, so the check is cheap and infrequent.
+const NAME_REFRESH_DAYS: i64 = 30;
 
 #[derive(Debug, Default)]
 struct RunAccumulator {
