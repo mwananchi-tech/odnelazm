@@ -1845,6 +1845,10 @@ impl DataStore for PostgresStore {
             articles.iter().map(|a| a.published_at).collect();
         let images: Vec<Option<&str>> = articles.iter().map(|a| a.image_url.as_deref()).collect();
         let snippets: Vec<Option<&str>> = articles.iter().map(|a| a.snippet.as_deref()).collect();
+        // In a transaction so the pooler keeps one server connection from
+        // parse to execute; outside one, another client's statement can land
+        // between them on a transaction-mode pooler.
+        let mut tx = self.pool.begin().await?;
         let inserted = sqlx::query(
             r#"
             INSERT INTO news_articles (url, title, outlet, published_at, image_url, snippet)
@@ -1861,9 +1865,10 @@ impl DataStore for PostgresStore {
         .bind(&published)
         .bind(&images)
         .bind(&snippets)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?
         .rows_affected();
+        tx.commit().await?;
         Ok(inserted)
     }
 
@@ -1999,6 +2004,8 @@ impl DataStore for PostgresStore {
             LIMIT $7
             "#
         );
+        // A transaction pins one pooler connection; see store_news_articles.
+        let mut tx = self.pool.begin().await?;
         let rows = sqlx::query_as::<
             _,
             (
@@ -2018,8 +2025,9 @@ impl DataStore for PostgresStore {
         .bind(subject.checked_at)
         .bind(subject.id)
         .bind(limit as i64)
-        .fetch_all(&self.pool)
+        .fetch_all(&mut *tx)
         .await?;
+        tx.commit().await?;
 
         Ok(rows
             .into_iter()
