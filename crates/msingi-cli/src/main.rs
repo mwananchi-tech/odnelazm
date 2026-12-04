@@ -4,12 +4,12 @@ use std::str::FromStr;
 use chrono::NaiveDate;
 use clap::{Parser, Subcommand, ValueEnum};
 use log::LevelFilter;
-use msingi::{HansardScraper, House, SittingListOptions};
+use msingi::{HansardScraper, House, SittingListOptions, slug};
 use polars::prelude::*;
 
 #[derive(Parser)]
 #[command(name = "msingi")]
-#[command(about = "Kenya Hansard scraper — automatically routes to archive or current source based on date", long_about = None)]
+#[command(about = "Browse Kenya's parliamentary record: sittings, transcripts and members of the National Assembly and Senate", long_about = None)]
 struct Cli {
     #[arg(
         short = 'l',
@@ -75,6 +75,7 @@ enum Commands {
     ///
     ///   # Cross-era range: archive + current merged
     ///   msingi sittings --start-date 2012-01-01 --end-date 2014-12-31
+    #[command(verbatim_doc_comment)]
     Sittings {
         #[arg(
             long,
@@ -138,13 +139,20 @@ enum Commands {
         format: OutputFormat,
     },
 
-    /// Fetch the full transcript of a sitting. Source is detected automatically from the URL.
+    /// Fetch the full transcript of a sitting, identified by its slug
+    /// (the `slug` column of `msingi sittings`).
     ///
-    /// Archive URLs: https://info.mzalendo.com/hansard/sitting/...
-    /// Current URLs: Mzalendo sitting pages or direct Parliament PDF URLs.
+    /// Slugs:
+    ///   2013-03-28 onwards   3409
+    ///   Before 2013-03-28    national_assembly/2006-03-22-14-30-00
+    ///
+    /// Examples:
+    ///   msingi sitting 3409
+    ///   msingi sitting senate/2020-12-29-14-30-00 -o json
+    #[command(verbatim_doc_comment)]
     Sitting {
-        #[arg(help = "URL or slug of the sitting to fetch")]
-        url_or_slug: String,
+        #[arg(help = "Slug of the sitting to fetch (see above)")]
+        slug: String,
 
         #[arg(
             short = 'o',
@@ -207,9 +215,16 @@ enum Commands {
     },
 
     /// Fetch a member's full profile including speeches, bills, and voting record (current source only)
+    ///
+    /// The slug is <house>/<parliament>/<member>, as shown in the `slug` column of `msingi members`.
+    ///
+    /// Examples:
+    ///   msingi profile national-assembly/13th-parliament/boss-gladys-jepkosgei
+    ///   msingi profile national-assembly/13th-parliament/boss-gladys-jepkosgei --all-activity --all-bills -o json
+    #[command(verbatim_doc_comment)]
     Profile {
-        #[arg(help = "URL or slug of the member profile to fetch")]
-        url_or_slug: String,
+        #[arg(help = "Slug of the member profile: <house>/<parliament>/<member>")]
+        slug: String,
 
         #[arg(long, help = "Fetch all pages of parliamentary activity")]
         all_activity: bool,
@@ -226,6 +241,25 @@ enum Commands {
         )]
         format: OutputFormat,
     },
+}
+
+/// An output row with the record's slug as its first column, so slugs can be
+/// copied straight into `msingi sitting` / `msingi profile`.
+#[derive(serde::Serialize)]
+struct WithSlug<'a, T> {
+    slug: String,
+    #[serde(flatten)]
+    record: &'a T,
+}
+
+fn with_slugs<'a, T>(records: &'a [T], slug: impl Fn(&T) -> String) -> Vec<WithSlug<'a, T>> {
+    records
+        .iter()
+        .map(|record| WithSlug {
+            slug: slug(record),
+            record,
+        })
+        .collect()
 }
 
 fn print_json<T: serde::Serialize>(value: &T) {
@@ -248,7 +282,20 @@ fn to_dataframe<T: serde::Serialize>(data: &T) -> PolarsResult<DataFrame> {
     }
     let json = serde_json::to_string(&value)
         .map_err(|e| PolarsError::ComputeError(e.to_string().into()))?;
-    JsonReader::new(std::io::Cursor::new(json.into_bytes())).finish()
+    let df = JsonReader::new(std::io::Cursor::new(json.into_bytes())).finish()?;
+    // The JSON reader orders columns alphabetically; lead with the slug when there is one.
+    let names: Vec<String> = df
+        .get_column_names()
+        .iter()
+        .map(|name| name.to_string())
+        .collect();
+    if !names.iter().any(|name| name == "slug") {
+        return Ok(df);
+    }
+    let ordered = std::iter::once("slug".to_string())
+        .chain(names.into_iter().filter(|name| name != "slug"))
+        .collect::<Vec<_>>();
+    df.select(ordered)
 }
 
 fn print_csv<T: serde::Serialize>(data: &T) {
@@ -325,18 +372,16 @@ async fn main() {
                     process::exit(1);
                 });
 
+            let rows = with_slugs(&listings, |l| slug::sitting_slug(&l.url));
             match format {
-                OutputFormat::Json => print_json(&listings),
-                OutputFormat::Csv => print_csv(&listings),
-                OutputFormat::Parquet => print_parquet(&listings),
+                OutputFormat::Json => print_json(&rows),
+                OutputFormat::Csv => print_csv(&rows),
+                OutputFormat::Parquet => print_parquet(&rows),
             }
         }
 
-        Commands::Sitting {
-            url_or_slug,
-            format,
-        } => {
-            let sitting = scraper.get_sitting(&url_or_slug).await.unwrap_or_else(|e| {
+        Commands::Sitting { slug, format } => {
+            let sitting = scraper.get_sitting(&slug).await.unwrap_or_else(|e| {
                 log::error!("Error fetching sitting: {}", e);
                 process::exit(1);
             });
@@ -365,10 +410,11 @@ async fn main() {
                 process::exit(1);
             });
 
+            let rows = with_slugs(&members, |m| slug::member_slug(&m.url));
             match format {
-                OutputFormat::Json => print_json(&members),
-                OutputFormat::Csv => print_csv(&members),
-                OutputFormat::Parquet => print_parquet(&members),
+                OutputFormat::Json => print_json(&rows),
+                OutputFormat::Csv => print_csv(&rows),
+                OutputFormat::Parquet => print_parquet(&rows),
             }
         }
 
@@ -381,21 +427,22 @@ async fn main() {
                     process::exit(1);
                 });
 
+            let rows = with_slugs(&members, |m| slug::member_slug(&m.url));
             match format {
-                OutputFormat::Json => print_json(&members),
-                OutputFormat::Csv => print_csv(&members),
-                OutputFormat::Parquet => print_parquet(&members),
+                OutputFormat::Json => print_json(&rows),
+                OutputFormat::Csv => print_csv(&rows),
+                OutputFormat::Parquet => print_parquet(&rows),
             }
         }
 
         Commands::Profile {
-            url_or_slug,
+            slug,
             all_activity,
             all_bills,
             format,
         } => {
             let profile = scraper
-                .get_member_profile(&url_or_slug, all_activity, all_bills)
+                .get_member_profile(&slug, all_activity, all_bills)
                 .await
                 .unwrap_or_else(|e| {
                     log::error!("Error fetching member profile: {}", e);

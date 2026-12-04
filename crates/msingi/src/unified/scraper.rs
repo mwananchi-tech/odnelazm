@@ -3,7 +3,7 @@ use futures::future;
 
 use crate::{
     archive::scraper::WebScraper as ArchiveScraper, current::scraper::WebScraper as CurrentScraper,
-    types::House,
+    slug, types::House,
 };
 
 use super::types::{
@@ -13,32 +13,6 @@ use super::types::{
 
 fn current_cutoff() -> NaiveDate {
     NaiveDate::from_ymd_opt(2013, 3, 28).expect("valid date")
-}
-
-impl DataSource {
-    /// Detect the source from a URL or slug.
-    /// Archive URLs contain `info.mzalendo.com` or the `/hansard/sitting/` path prefix.
-    /// Everything else is treated as current.
-    fn from_url(url_or_slug: &str) -> Self {
-        if url_or_slug.contains("info.mzalendo.com") || url_or_slug.contains("/hansard/sitting/") {
-            DataSource::Archive
-        } else {
-            DataSource::Current
-        }
-    }
-
-    /// Resolve a URL or bare slug to a fully qualified URL for this source.
-    fn normalize_url(&self, url_or_slug: &str) -> String {
-        if url_or_slug.starts_with("http") {
-            return url_or_slug.to_string();
-        }
-        match self {
-            DataSource::Archive => format!("https://info.mzalendo.com{}", url_or_slug),
-            DataSource::Current => {
-                format!("https://mzalendo.com{}", url_or_slug.trim_end_matches('/'))
-            }
-        }
-    }
 }
 
 enum ListingRoute {
@@ -188,8 +162,8 @@ impl HansardScraper {
     /// Fetch the full transcript of a sitting by URL or slug.
     /// The data source is detected automatically from the URL shape.
     pub async fn get_sitting(&self, url_or_slug: &str) -> Result<HansardSitting, ScraperError> {
-        let source = DataSource::from_url(url_or_slug);
-        let url = source.normalize_url(url_or_slug);
+        let source = slug::sitting_source(url_or_slug);
+        let url = slug::sitting_url(source, url_or_slug);
         match source {
             DataSource::Archive => {
                 let sitting = self.archive.fetch_hansard_sitting(&url, false).await?;
@@ -237,7 +211,11 @@ impl HansardScraper {
     ) -> Result<MemberProfile, ScraperError> {
         Ok(self
             .current
-            .fetch_member_profile(url_or_slug, all_activity, all_bills)
+            .fetch_member_profile(
+                &slug::member_profile_target(url_or_slug),
+                all_activity,
+                all_bills,
+            )
             .await?)
     }
 
@@ -248,7 +226,7 @@ impl HansardScraper {
     ) -> Result<Vec<ParliamentaryActivity>, ScraperError> {
         Ok(self
             .current
-            .fetch_member_activity(url_or_slug, page)
+            .fetch_member_activity(&slug::member_profile_target(url_or_slug), page)
             .await?)
     }
 
@@ -257,7 +235,10 @@ impl HansardScraper {
         url_or_slug: &str,
         page: u32,
     ) -> Result<Vec<Bill>, ScraperError> {
-        Ok(self.current.fetch_member_bills(url_or_slug, page).await?)
+        Ok(self
+            .current
+            .fetch_member_bills(&slug::member_profile_target(url_or_slug), page)
+            .await?)
     }
 
     /// One page of the mzalendo bill tracker listing.

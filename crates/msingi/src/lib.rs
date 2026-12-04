@@ -1,6 +1,7 @@
 pub(crate) mod archive;
 pub(crate) mod current;
 pub mod dates;
+pub mod slug;
 pub mod types;
 pub mod unified;
 
