@@ -61,6 +61,9 @@ msingi-pipeline ingest
 # Ingest a specific date range, skip member import
 msingi-pipeline ingest --start-date 2026-01-01 --end-date 2026-03-31 --skip-members
 
+# Ingest everything from a date onwards (either bound can be left open)
+msingi-pipeline ingest --start-date 2026-11-01
+
 # Ingest sittings and also fetch member profile pages
 msingi-pipeline ingest --import-profiles
 

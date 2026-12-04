@@ -144,18 +144,20 @@ impl<S: DataStore> IngestPipeline<S> {
         .await
     }
 
-    /// Ingest sittings within a specific date range, skipping already-stored ones.
+    /// Ingest sittings within a date range, skipping already-stored ones.
+    /// Either bound may be open: a start with no end runs up to the newest
+    /// sitting, and an end with no start runs from the oldest.
     pub async fn ingest_sittings_in_range(
         &self,
-        start: chrono::NaiveDate,
-        end: chrono::NaiveDate,
+        start: Option<chrono::NaiveDate>,
+        end: Option<chrono::NaiveDate>,
         parliament: &str,
         concurrency: usize,
     ) -> Result<IngestStats> {
         self.ingest_sittings(
             SittingListOptions {
-                start_date: Some(start),
-                end_date: Some(end),
+                start_date: start,
+                end_date: end,
                 all: true,
                 ..Default::default()
             },
