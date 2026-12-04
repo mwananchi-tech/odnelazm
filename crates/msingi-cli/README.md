@@ -1,6 +1,6 @@
 # msingi-cli
 
-Run the `msingi` web scraper and parser from the command line. Source routing is automatic: archive (`info.mzalendo.com`) is used for sittings before 2013-03-28, current (`mzalendo.com`) for those after, and both are merged in parallel for ranges that span the cutoff.
+Browse Kenya's parliamentary record from the command line. Source routing is automatic: sittings before 2013-03-28 come from the archive, later ones from the current source, and ranges that span the cutoff are fetched from both in parallel and merged.
 
 ## Installation
 
@@ -60,15 +60,14 @@ Fetch the full transcript of a sitting. The source is detected automatically fro
 
 | Flag                              | Description                     |
 | --------------------------------- | ------------------------------- |
-| `<url_or_slug>`                   | Full URL or slug of the sitting |
+| `<slug>`                          | Slug of the sitting             |
 | `-o, --output json\|csv\|parquet` | Output format (default: `json`) |
 
-```bash
-# Current sitting by slug
-msingi sitting thursday-12th-february-2026-afternoon-sitting-2438
+Use the `slug` column from `msingi sittings`. Sittings from 2013-03-28 onwards have numeric slugs like `3409`; earlier ones are `<house>/<date>-<time>`, like `senate/2020-12-29-14-30-00`.
 
-# Archive sitting by URL
-msingi sitting https://info.mzalendo.com/hansard/sitting/senate/2020-12-29-14-30-00 -o json
+```bash
+msingi sitting 3409
+msingi sitting senate/2020-12-29-14-30-00 -o json
 ```
 
 ---
@@ -115,12 +114,12 @@ Fetch a member's full profile including speeches, bills, and voting record (curr
 
 | Flag                              | Description                               |
 | --------------------------------- | ----------------------------------------- |
-| `<url_or_slug>`                   | Full URL or slug of the member profile    |
+| `<slug>`                          | `<house>/<parliament>/<member>`, from the `slug` column of `msingi members` |
 | `--all-activity`                  | Fetch all pages of parliamentary activity |
 | `--all-bills`                     | Fetch all pages of sponsored bills        |
 | `-o, --output json\|csv\|parquet` | Output format (default: `json`)           |
 
 ```bash
-msingi profile https://mzalendo.com/mps-performance/national-assembly/13th-parliament/boss-gladys-jepkosgei/
-msingi profile https://mzalendo.com/mps-performance/national-assembly/13th-parliament/boss-gladys-jepkosgei/ --all-activity --all-bills -o json
+msingi profile national-assembly/13th-parliament/boss-gladys-jepkosgei
+msingi profile national-assembly/13th-parliament/boss-gladys-jepkosgei --all-activity --all-bills -o json
 ```
