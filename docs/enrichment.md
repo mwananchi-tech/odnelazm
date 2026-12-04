@@ -1,13 +1,13 @@
 # Enrichment
 
-How `odnelazm-pipeline enrich <target>` generates AI summaries for bills, topics, and sittings with an OpenAI-compatible LLM provider. For command-line flags see the [ingest README](../crates/odnelazm-ingest/README.md#enrich); this document explains what the code actually does.
+How `msingi-pipeline enrich <target>` generates AI summaries for bills, topics, and sittings with an OpenAI-compatible LLM provider. For command-line flags see the [ingest README](../crates/msingi-ingest/README.md#enrich); this document explains what the code actually does.
 
 Entry points:
 
-- `crates/odnelazm-ingest/src/bin/pipeline.rs` — CLI and the per-target batch loops (`run_bill_mentions`, `run_sittings`, …)
-- `crates/odnelazm-ingest/src/enricher/chat_completions.rs` — `ChatCompletionsSummarizer`, the provider-agnostic LLM client
-- `crates/odnelazm-ingest/src/enricher/prompts.rs` — prompt builders and transcript rendering
-- `crates/odnelazm-ingest/src/postgres.rs` — `pending_*` queries and `store_*_summary` writes
+- `crates/msingi-ingest/src/bin/pipeline.rs` — CLI and the per-target batch loops (`run_bill_mentions`, `run_sittings`, …)
+- `crates/msingi-ingest/src/enricher/chat_completions.rs` — `ChatCompletionsSummarizer`, the provider-agnostic LLM client
+- `crates/msingi-ingest/src/enricher/prompts.rs` — prompt builders and transcript rendering
+- `crates/msingi-ingest/src/postgres.rs` — `pending_*` queries and `store_*_summary` writes
 
 ## The summarizer
 
@@ -221,7 +221,7 @@ was said.
 ### news-feeds (no LLM)
 
 Kenyan outlets publish RSS feeds of their latest stories. The outlets are
-listed in `news::OUTLETS` (`crates/odnelazm-ingest/src/news.rs`): Nation, The
+listed in `news::OUTLETS` (`crates/msingi-ingest/src/news.rs`): Nation, The
 Standard, Citizen Digital, Capital FM, KBC, People Daily, Kenyans.co.ke and
 Tuko. For each one the target reads the homepage and takes the feeds it
 advertises (`<link rel="alternate" type="application/rss+xml">`), plus any

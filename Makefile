@@ -1,4 +1,4 @@
-DATABASE_URL      ?= postgres://odnelazm:odnelazm@localhost:5432/odnelazm
+DATABASE_URL      ?= postgres://msingi:msingi@localhost:5432/msingi
 CLOUD_DATABASE_URL ?=
 METRICS_URL       ?=
 MODEL        ?= google/gemma-4-e4b
@@ -24,7 +24,7 @@ ENRICH_FLAGS = $(if $(LLM_URL),--llm-url $(LLM_URL),) $(if $(LLM_API_KEY),--api-
                $(if $(LLM_FALLBACK_MODEL),--fallback-model $(LLM_FALLBACK_MODEL),) \
                $(if $(LLM_FALLBACK_API_KEY),--fallback-api-key $(LLM_FALLBACK_API_KEY),)
 
-PIPELINE = ./target/release/odnelazm-pipeline
+PIPELINE = ./target/release/msingi-pipeline
 
 # Local configuration: a gitignored .env at the repo root is loaded
 # automatically (DATABASE_URL, LLM_URL, LLM_API_KEY, MODEL). Never commit it.
@@ -43,7 +43,7 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
         metrics-up metrics-down metrics-logs
 
 build:
-	cargo build -p odnelazm-ingest --release
+	cargo build -p msingi-ingest --release
 
 ## Quality
 
@@ -59,13 +59,13 @@ fmt:
 ## Types
 
 # Regenerate the TypeScript bindings for the raw_json contract and copy
-# them into Bunge Hub. Struct changes in odnelazm are the source of truth:
-# the odnelazm-typegen binary regenerates bindings/, CI fails if the
+# them into Bunge Hub. Struct changes in msingi are the source of truth:
+# the msingi-typegen binary regenerates bindings/, CI fails if the
 # committed bindings drift, and this target propagates them to the web app.
 sync-types:
-	cargo run -p odnelazm --bin odnelazm-typegen -- crates/odnelazm/bindings
+	cargo run -p msingi --bin msingi-typegen -- crates/msingi/bindings
 	mkdir -p ../bunge-hub/app/types/generated
-	cp crates/odnelazm/bindings/*.ts ../bunge-hub/app/types/generated/
+	cp crates/msingi/bindings/*.ts ../bunge-hub/app/types/generated/
 	@echo "Synced bindings to ../bunge-hub/app/types/generated/"
 
 ## Ingestion
@@ -171,38 +171,38 @@ db-pull:
 	@echo "Dumping schema from cloud..."
 	docker run --rm --network host postgres:17-alpine \
 	  pg_dump "$(CLOUD_DATABASE_URL)" --no-owner --no-acl --schema-only \
-	  > /tmp/odnelazm_cloud_schema.sql
+	  > /tmp/msingi_cloud_schema.sql
 	@echo "Dumping data from cloud..."
 	docker run --rm --network host postgres:17-alpine \
 	  pg_dump "$(CLOUD_DATABASE_URL)" --no-owner --no-acl --data-only \
-	  > /tmp/odnelazm_cloud_data.sql
+	  > /tmp/msingi_cloud_data.sql
 	@echo "Resetting local DB..."
-	docker exec odnelazm-pg psql -U odnelazm -d odnelazm \
+	docker exec bunge-hub-postgres psql -U msingi -d msingi \
 	  -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 	@echo "Applying schema..."
-	docker exec -i odnelazm-pg psql -U odnelazm -d odnelazm < /tmp/odnelazm_cloud_schema.sql
+	docker exec -i bunge-hub-postgres psql -U msingi -d msingi < /tmp/msingi_cloud_schema.sql
 	@echo "Applying data..."
-	docker exec -i odnelazm-pg psql -U odnelazm -d odnelazm < /tmp/odnelazm_cloud_data.sql
+	docker exec -i bunge-hub-postgres psql -U msingi -d msingi < /tmp/msingi_cloud_data.sql
 	@echo "Done."
 
 db-push:
 	@if [ -z "$(CLOUD_DATABASE_URL)" ]; then echo "CLOUD_DATABASE_URL is not set"; exit 1; fi
 	@echo "Dumping schema from local..."
-	docker exec odnelazm-pg pg_dump -U odnelazm -d odnelazm --no-owner --no-acl --schema-only \
-	  -f /tmp/odnelazm_local_schema.sql
+	docker exec bunge-hub-postgres pg_dump -U msingi -d msingi --no-owner --no-acl --schema-only \
+	  -f /tmp/msingi_local_schema.sql
 	@echo "Dumping data from local..."
-	docker exec odnelazm-pg pg_dump -U odnelazm -d odnelazm --no-owner --no-acl --data-only \
-	  -f /tmp/odnelazm_local_data.sql
+	docker exec bunge-hub-postgres pg_dump -U msingi -d msingi --no-owner --no-acl --data-only \
+	  -f /tmp/msingi_local_data.sql
 	@echo "Resetting cloud DB..."
 	docker run --rm --network host postgres:17-alpine \
 	  psql "$(CLOUD_DATABASE_URL)" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" \
 	  -c "CREATE OR REPLACE FUNCTION public.uuid_generate_v4() RETURNS uuid LANGUAGE sql AS \$\$SELECT gen_random_uuid();\$\$;"
 	@echo "Applying schema..."
 	docker run --rm --network host -v /tmp:/tmp postgres:17-alpine \
-	  psql "$(CLOUD_DATABASE_URL)" -f /tmp/odnelazm_local_schema.sql
+	  psql "$(CLOUD_DATABASE_URL)" -f /tmp/msingi_local_schema.sql
 	@echo "Applying data..."
 	docker run --rm --network host -v /tmp:/tmp postgres:17-alpine \
-	  psql "$(CLOUD_DATABASE_URL)" -f /tmp/odnelazm_local_data.sql
+	  psql "$(CLOUD_DATABASE_URL)" -f /tmp/msingi_local_data.sql
 	@echo "Done."
 
 ## Metrics stack

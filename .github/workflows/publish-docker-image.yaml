@@ -12,7 +12,7 @@ jobs:
       contents: read
 
     env:
-      IMAGE_NAME: ghcr.io/${{ github.repository }}/odnelazm-mcp-web
+      IMAGE_NAME: ghcr.io/${{ github.repository }}/msingi-mcp-web
 
     steps:
       - uses: actions/checkout@v6
@@ -27,7 +27,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./crates/odnelazm-mcp/Dockerfile
+          file: ./crates/msingi-mcp/Dockerfile
           push: true
           tags: |
             ${{ env.IMAGE_NAME }}:latest

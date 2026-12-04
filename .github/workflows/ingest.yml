@@ -55,7 +55,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build pipeline
-        run: cargo build -p odnelazm-ingest --release
+        run: cargo build -p msingi-ingest --release
 
       - name: Run ingestion
         env:
@@ -72,7 +72,7 @@ jobs:
           [ -n "$END" ] || END="$(date +%Y-%m-%d)"
           failed=0
           echo "::group::sittings ingest ($START to $END)"
-          if ./target/release/odnelazm-pipeline ingest \
+          if ./target/release/msingi-pipeline ingest \
               --start-date "$START" \
               --end-date "$END" \
               --parliament 13th-parliament \
@@ -85,7 +85,7 @@ jobs:
           fi
           echo "::endgroup::"
           echo "::group::members ingest"
-          if ./target/release/odnelazm-pipeline ingest --skip-sittings; then
+          if ./target/release/msingi-pipeline ingest --skip-sittings; then
             echo "members ingest: done"
           else
             echo "::error::members ingest incomplete"
