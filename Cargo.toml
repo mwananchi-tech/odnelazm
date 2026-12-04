@@ -1,11 +1,11 @@
 [workspace]
-members = ["crates/odnelazm", "crates/odnelazm-cli", "crates/odnelazm-mcp", "crates/odnelazm-ingest"]
+members = ["crates/msingi", "crates/msingi-cli", "crates/msingi-mcp", "crates/msingi-ingest"]
 resolver = "2"
 
 
 [workspace.package]
 authors = ["c12i <hello@c12i.xyz>"]
 edition = "2024"
-repository = "https://github.com/mwananchi-tech/odnelazm"
+repository = "https://github.com/mwananchi-tech/msingi"
 categories = ["parser-implementations", "command-line-utilities"]
 license = "GPL-3.0-or-later"

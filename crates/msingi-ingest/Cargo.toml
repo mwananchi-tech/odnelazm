@@ -1,0 +1,42 @@
+[package]
+name = "msingi-ingest"
+description = "Ingestion and AI enrichment pipeline that stores Kenyan parliamentary data in PostgreSQL"
+version = "0.1.0"
+authors.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+msingi = { version = "1.0.0-beta.7", path = "../msingi" }
+async-trait = "0.1"
+chrono = { version = "0.4.44", features = ["serde"] }
+futures = "0.3"
+log = "0.4"
+regex = "1"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.8", features = [
+  "postgres",
+  "runtime-tokio-rustls",
+  "uuid",
+  "chrono",
+  "json",
+] }
+thiserror = "2"
+tokio = { version = "1.50.0", features = ["macros", "rt-multi-thread", "process", "time"] }
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+quick-xml = "0.38"
+scraper = "0.27"
+env_logger = "0.11"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+clap = { version = "4", features = ["derive", "env"] }
+
+[[bin]]
+name = "msingi-pipeline"
+path = "src/bin/pipeline.rs"
+
+# Fails the build on unused dependencies (Rust 1.100+ cargo lint).
+[lints.cargo]
+unused_dependencies = "deny"

@@ -35,7 +35,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build pipeline
-        run: cargo build -p odnelazm-ingest --release
+        run: cargo build -p msingi-ingest --release
 
       - name: Collect news feeds
         env:
@@ -45,4 +45,4 @@ jobs:
             echo "::notice::ENRICH_DATABASE_URL is not configured; skipping."
             exit 0
           fi
-          ./target/release/odnelazm-pipeline enrich news-feeds
+          ./target/release/msingi-pipeline enrich news-feeds

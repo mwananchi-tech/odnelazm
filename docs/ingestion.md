@@ -1,13 +1,13 @@
 # Ingestion
 
-How `odnelazm-pipeline ingest` scrapes parliamentary sittings and members from mzalendo.com and stores them in PostgreSQL. For command-line flags see the [ingest README](../crates/odnelazm-ingest/README.md); this document explains what the code actually does.
+How `msingi-pipeline ingest` scrapes parliamentary sittings and members from mzalendo.com and stores them in PostgreSQL. For command-line flags see the [ingest README](../crates/msingi-ingest/README.md); this document explains what the code actually does.
 
 Entry points:
 
-- `crates/odnelazm-ingest/src/bin/pipeline.rs` — CLI parsing, wiring, startup
-- `crates/odnelazm-ingest/src/pipeline.rs` — `IngestPipeline` orchestration and run accounting
-- `crates/odnelazm-ingest/src/postgres.rs` — `PostgresStore` implementation of `DataStore`
-- `crates/odnelazm-ingest/src/extract/` — deterministic extraction from a parsed sitting
+- `crates/msingi-ingest/src/bin/pipeline.rs` — CLI parsing, wiring, startup
+- `crates/msingi-ingest/src/pipeline.rs` — `IngestPipeline` orchestration and run accounting
+- `crates/msingi-ingest/src/postgres.rs` — `PostgresStore` implementation of `DataStore`
+- `crates/msingi-ingest/src/extract/` — deterministic extraction from a parsed sitting
 
 ## Startup
 
@@ -103,4 +103,4 @@ Both are audited in `ingestion_runs` under `mzalendo-current` with the same acco
 - A `succeeded` run must have no failures and no error message.
 - A `failed` run means discovery failed or every discovered item failed; anything in between is `partial`.
 
-Inspect recent runs with the SQL in the [ingest README runbook](../crates/odnelazm-ingest/README.md#run-interpretation). An external PDF listing shows up as skipped with reason `unsupported_external_pdf` and still makes the run `partial`.
+Inspect recent runs with the SQL in the [ingest README runbook](../crates/msingi-ingest/README.md#run-interpretation). An external PDF listing shows up as skipped with reason `unsupported_external_pdf` and still makes the run `partial`.
