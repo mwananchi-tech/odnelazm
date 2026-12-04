@@ -50,11 +50,57 @@ on:
   schedule:
     - cron: "0 3 * * *" # daily at 03:00 UTC
   workflow_dispatch:
+    # One checkbox per target, all ticked by default. Targets run in this
+    # order; a scheduled run runs all of them.
     inputs:
-      targets:
-        description: "Space-separated enrichment targets to run"
-        required: false
-        default: "youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings"
+      youtube:
+        description: "youtube"
+        type: boolean
+        default: true
+      standings:
+        description: "standings"
+        type: boolean
+        default: true
+      bill_stages:
+        description: "bill-stages"
+        type: boolean
+        default: true
+      bill_documents:
+        description: "bill-documents"
+        type: boolean
+        default: true
+      bill_names:
+        description: "bill-names"
+        type: boolean
+        default: true
+      news:
+        description: "news"
+        type: boolean
+        default: true
+      bill_mentions:
+        description: "bill-mentions"
+        type: boolean
+        default: true
+      bill_journeys:
+        description: "bill-journeys"
+        type: boolean
+        default: true
+      bill_speakers:
+        description: "bill-speakers"
+        type: boolean
+        default: true
+      topics:
+        description: "topics"
+        type: boolean
+        default: true
+      topic_speakers:
+        description: "topic-speakers"
+        type: boolean
+        default: true
+      sittings:
+        description: "sittings"
+        type: boolean
+        default: true
 
 concurrency:
   group: scheduled-enrichment
@@ -97,6 +143,20 @@ jobs:
           SECONDARY_BASE_URL: ${{ vars.ENRICH_SECONDARY_LLM_BASE_URL }}
           SECONDARY_MODEL: ${{ vars.ENRICH_SECONDARY_LLM_MODEL }}
           SECONDARY_TARGETS: ${{ vars.ENRICH_SECONDARY_TARGETS }}
+          # Which targets to run: every target on a schedule, the ticked ones
+          # on a manual run.
+          RUN_YOUTUBE: ${{ github.event_name != 'workflow_dispatch' || inputs.youtube }}
+          RUN_STANDINGS: ${{ github.event_name != 'workflow_dispatch' || inputs.standings }}
+          RUN_BILL_STAGES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_stages }}
+          RUN_BILL_DOCUMENTS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_documents }}
+          RUN_BILL_NAMES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_names }}
+          RUN_NEWS: ${{ github.event_name != 'workflow_dispatch' || inputs.news }}
+          RUN_BILL_MENTIONS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_mentions }}
+          RUN_BILL_JOURNEYS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_journeys }}
+          RUN_BILL_SPEAKERS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_speakers }}
+          RUN_TOPICS: ${{ github.event_name != 'workflow_dispatch' || inputs.topics }}
+          RUN_TOPIC_SPEAKERS: ${{ github.event_name != 'workflow_dispatch' || inputs.topic_speakers }}
+          RUN_SITTINGS: ${{ github.event_name != 'workflow_dispatch' || inputs.sittings }}
           # Optional last-resort provider, tried after a target's own chain.
           FALLBACK_API_KEY: ${{ secrets.ENRICH_FALLBACK_LLM_API_KEY }}
           FALLBACK_URL: ${{ vars.ENRICH_FALLBACK_LLM_BASE_URL }}
@@ -104,13 +164,28 @@ jobs:
           # Some gateways (e.g. OpenCode Go) route and cache on a stable
           # session id per client; other providers ignore the header.
           LLM_SESSION_ID: ses-msingi-enrich-${{ github.run_id }}
+          # Each summary target stops after this many minutes so one big
+          # backlog cannot use the whole job; the rest waits for tomorrow.
+          # Six summary targets at 40 minutes plus the scrape targets fit
+          # inside the 300 minute timeout.
+          ENRICH_TIME_BUDGET_MINS: ${{ vars.ENRICH_TIME_BUDGET_MINS || '40' }}
         run: |
           set -u
           if [ -z "${DATABASE_URL:-}" ] || [ -z "${LLM_BASE_URL:-}" ] || [ -z "${LLM_MODEL:-}" ]; then
             echo "::notice::ENRICH_* secrets/variables are not configured; skipping enrichment run."
             exit 0
           fi
-          TARGETS="${{ inputs.targets || 'youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
+          TARGETS=""
+          for target in youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings; do
+            flag="RUN_$(echo "$target" | tr 'a-z-' 'A-Z_')"
+            if [ "${!flag:-false}" = "true" ]; then
+              TARGETS="$TARGETS $target"
+            fi
+          done
+          if [ -z "$TARGETS" ]; then
+            echo "::notice::No targets selected; nothing to run."
+            exit 0
+          fi
           secondary=" ${SECONDARY_TARGETS:-} "
           failed=0
           for target in $TARGETS; do
