@@ -57,22 +57,6 @@ on:
         description: "youtube"
         type: boolean
         default: true
-      standings:
-        description: "standings"
-        type: boolean
-        default: true
-      bill_stages:
-        description: "bill-stages"
-        type: boolean
-        default: true
-      bill_documents:
-        description: "bill-documents"
-        type: boolean
-        default: true
-      bill_names:
-        description: "bill-names"
-        type: boolean
-        default: true
       news:
         description: "news"
         type: boolean
@@ -149,10 +133,6 @@ jobs:
           # Which targets to run: every target on a schedule, the ticked ones
           # on a manual run.
           RUN_YOUTUBE: ${{ github.event_name != 'workflow_dispatch' || inputs.youtube }}
-          RUN_STANDINGS: ${{ github.event_name != 'workflow_dispatch' || inputs.standings }}
-          RUN_BILL_STAGES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_stages }}
-          RUN_BILL_DOCUMENTS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_documents }}
-          RUN_BILL_NAMES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_names }}
           RUN_NEWS: ${{ github.event_name != 'workflow_dispatch' || inputs.news }}
           RUN_BILL_MENTIONS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_mentions }}
           RUN_BILL_JOURNEYS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_journeys }}
@@ -169,7 +149,7 @@ jobs:
           LLM_SESSION_ID: ses-msingi-enrich-${{ github.run_id }}
           # Each summary target stops after this many minutes so one big
           # backlog cannot use the whole job; the rest waits for tomorrow.
-          # Six summary targets at 40 minutes plus the scrape targets fit
+          # Six summary targets at 40 minutes plus youtube and news fit
           # inside the 300 minute timeout.
           ENRICH_TIME_BUDGET_MINS: ${{ vars.ENRICH_TIME_BUDGET_MINS || '40' }}
         run: |
@@ -179,7 +159,7 @@ jobs:
             exit 0
           fi
           TARGETS=""
-          for target in youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings; do
+          for target in youtube news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings; do
             flag="RUN_$(echo "$target" | tr 'a-z-' 'A-Z_')"
             if [ "${!flag:-false}" = "true" ]; then
               TARGETS="$TARGETS $target"

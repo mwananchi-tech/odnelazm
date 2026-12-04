@@ -35,7 +35,7 @@ Details worth knowing:
 
 ## Scheduled runs (CI)
 
-`.github/workflows/enrich.yml` runs enrichment on a daily cron (03:00 UTC) plus manual `workflow_dispatch`. Nothing is hardcoded: the database and provider come from repository configuration. There are two provider slots:
+`.github/workflows/enrich.yml` runs enrichment on a daily cron (03:00 UTC) plus manual `workflow_dispatch`. The no-LLM targets that re-read mzalendo (`bill-stages`, `bill-documents`, `bill-names`, `standings`) run separately in `.github/workflows/mzalendo-refresh.yml`, on Mondays and Thursdays at 02:00 UTC: those facts change slowly, and twice a week keeps load on a third-party site low. Nothing is hardcoded: the database and provider come from repository configuration. There are two provider slots:
 
 - **Primary** — secrets `ENRICH_DATABASE_URL` and `ENRICH_LLM_API_KEY`, variables `ENRICH_LLM_BASE_URL` and `ENRICH_LLM_MODEL`. Every target uses it by default.
 - **Secondary (optional)** — secret `ENRICH_SECONDARY_LLM_API_KEY`, variables `ENRICH_SECONDARY_LLM_BASE_URL`, `ENRICH_SECONDARY_LLM_MODEL`, and `ENRICH_SECONDARY_TARGETS` (a space-separated list of targets routed to it). Listed targets fall back to the primary when the secondary is unconfigured.
@@ -279,7 +279,7 @@ and the duplicates' links move to the surviving bill.
 
 The prompts are short, so `news` suits the secondary provider
 (`ENRICH_SECONDARY_TARGETS`). The nightly cron runs it right after
-`bill-names`, ahead of the long summary targets, so a run that hits the job
+`youtube`, ahead of the long summary targets, so a run that hits the job
 timeout still links coverage. Coverage starts from when collection began;
 there is no backfill of older stories.
 
