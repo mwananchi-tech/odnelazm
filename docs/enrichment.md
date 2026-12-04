@@ -92,6 +92,7 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `bill-stages` | **No LLM.** Reads mzalendo's bill tracker and records where each bill stands (signed into law, passed, withdrawn or lapsed, still in the House) with the stage date and journey | — | `bills.tracker_url`, `bills.stage`, `bills.stage_kind`, `bills.stage_date`, `bills.stage_history` |
 | `bill-documents` | **No LLM.** Reads the parliament.go.ke file each bill's tracker page links, and whether it is the bill's own text or the Bills Tracker PDF | — | `bills.document_url`, `bills.document_kind`, `bills.document_checked_at` |
 | `bill-names` | **No LLM.** Corrects bill names that Hansard derived from section headings ("Message Passage Of The Finance Bill"), taking the tracker's official title where it agrees, and folds the duplicate bills those wrong names created into one row | — | `bills.name`, `bills.name_source`, `bills.name_checked_at`; merged bills' debates move to the survivor |
+| `news` | Which news articles are about each bill and each statement or question raised in the House | GDELT search results (headline, outlet, date) plus the bill's or topic's summary | `news_articles`, linked through `bill_news` and `topic_news` |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
@@ -210,6 +211,55 @@ The extractor is deliberately left alone. It has no way to know that today's
 target that can see every bill at once, and this target also absorbs the
 procedural names future ingests add.
 
+## The news target
+
+`news` finds press coverage for bills and for statements and questions raised
+in the House, so Bunge Hub can show what was reported alongside what was said.
+
+1. **Pick subjects.** Bills first: every bill never searched, plus bills
+   debated in the last 90 days whose last search is over a week old. Then
+   topics: statements and questions (`section_type` containing "statement")
+   that have a summary, were never searched, and whose sitting is at least a
+   week old so coverage has had time to appear. A run handles at most
+   `--news-limit` subjects (default 300).
+2. **Search.** The [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
+   in `artlist` mode, limited to Kenyan outlets (`sourcecountry:kenya`). A
+   bill is searched as an exact phrase with the year and number dropped ("The
+   Finance Bill, 2025" becomes `"Finance Bill"`) between 30 days before its
+   first debate and 60 days after its last. A topic is searched on up to four
+   content words of its title, all required, from 3 days before its sitting to
+   21 days after. Syndicated copies (the same headline from several outlets)
+   are folded into one candidate.
+3. **Judge.** The top 20 candidates go to the model with the bill's or topic's
+   summary, and it replies with the numbers of the articles that are about
+   that bill or matter. The name search alone pulls in other years' bills of
+   the same name and stories that only share words; the prompt tells the
+   model to drop those and to drop anything it is unsure of. At most 8
+   articles are linked per subject per run.
+4. **Store.** Kept articles are upserted into `news_articles` by URL and
+   linked through `bill_news` or `topic_news` with the model that judged them.
+   The subject's `news_checked_at` is set whether or not anything was kept.
+
+Only the headline, outlet domain, publication date, share image and link are
+stored, never the article text. GDELT's `seendate` is when GDELT first saw the
+article, which is usually within hours of publication.
+
+GDELT allows one request every five seconds. The target spaces searches six
+seconds apart, waits 30, 60 and then 120 seconds on a rate-limit reply, and
+stops after five failed searches in a row; whatever is left stays pending for
+the next run. A query GDELT refuses outright is recorded as searched with no
+coverage. A model failure, or a reply with no number list, leaves the subject
+pending. `--dry-run` searches and judges but writes nothing, logging each
+kept headline.
+
+When `bill-names` renames a bill or merges duplicates, the bill's
+`news_checked_at` is cleared so the next run searches under the corrected name,
+and the duplicates' links move to the surviving bill.
+
+The prompts are short, so `news` suits the secondary provider
+(`ENRICH_SECONDARY_TARGETS`). The cron runs it right after `bill-names`, ahead
+of the long summary targets, so a run that hits the job timeout still searches.
+
 ## Metrics
 
 When `--metrics-url` points at a Prometheus pushgateway, the pipeline pushes after each batch:
@@ -218,6 +268,8 @@ When `--metrics-url` points at a Prometheus pushgateway, the pipeline pushes aft
 |---|---|---|
 | `summaries_written` | counter | Summaries persisted, labelled by `target` and `model` |
 | `summary_failures` | counter | LLM call failures, labelled by `target` |
+| `news_articles_linked` | counter | Articles the `news` target linked, labelled by `kind` (`bill` or `topic`) |
+| `news_failures` | counter | `news` searches or model calls that failed, labelled by `stage` (`search` or `relevance`) |
 | `llm_input_tokens` | counter | Input tokens fed to the model (from provider usage stats) |
 | `llm_output_tokens` | counter | Output tokens generated |
 | `llm_reasoning_tokens` | counter | Reasoning/chain-of-thought tokens |

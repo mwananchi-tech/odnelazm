@@ -8,6 +8,7 @@ use crate::Result;
 use crate::bill_match::BillIdentity;
 use crate::bill_name::{BillNamePlan, BillNamingState};
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
+use crate::news::{NewsArticle, NewsSubject};
 use crate::youtube::{SectionAnchor, TranscriptSegment};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -530,6 +531,24 @@ pub trait DataStore: Send + Sync {
     /// duplicate into its survivor so no debate is lost. `checked` names the
     /// bills whose tracker page was read this run. Returns (renamed, merged).
     async fn apply_bill_names(&self, plan: &BillNamePlan, checked: &[Uuid]) -> Result<(u64, u64)>;
+
+    /// Bills due a news search: never searched, or debated in the last 90
+    /// days and last searched over a week ago. Most recently debated first.
+    async fn pending_bill_news(&self, limit: u32) -> Result<Vec<NewsSubject>>;
+
+    /// Statements and questions that have a summary and were never searched,
+    /// from sittings at least a week old so coverage has had time to appear.
+    /// Newest first.
+    async fn pending_topic_news(&self, limit: u32) -> Result<Vec<NewsSubject>>;
+
+    /// Link the kept articles to the subject and mark it searched, in one
+    /// transaction. An empty list only marks it searched.
+    async fn store_news(
+        &self,
+        subject: &NewsSubject,
+        articles: &[NewsArticle],
+        model: &str,
+    ) -> Result<()>;
 
     /// Enrich an existing member row with profile-page data.
     async fn update_member_profile(

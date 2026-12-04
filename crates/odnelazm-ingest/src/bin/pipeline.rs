@@ -189,8 +189,13 @@ struct EnrichCmd {
     #[arg(long, default_value_t = 4)]
     concurrency: usize,
 
-    /// Read and plan, but write nothing. Supported by the targets that need no
-    /// model: standings, bill-stages, bill-documents and bill-names.
+    /// Most bills and topics the news target searches in one run. GDELT
+    /// allows one search every five seconds, so 300 takes about half an hour.
+    #[arg(long, default_value_t = 300)]
+    news_limit: u32,
+
+    /// Read and plan, but write nothing. Supported by standings, bill-stages,
+    /// bill-documents, bill-names and news.
     #[arg(long)]
     dry_run: bool,
 }
@@ -251,6 +256,7 @@ impl EnrichCmd {
             EnrichTarget::BillStages => self.run_bill_stages(pipeline).await,
             EnrichTarget::BillDocuments => self.run_bill_documents(pipeline).await,
             EnrichTarget::BillNames => self.run_bill_names(pipeline).await,
+            EnrichTarget::News => self.run_news(store, summarizer, metrics).await,
         }
     }
 
@@ -930,6 +936,165 @@ impl EnrichCmd {
         }
     }
 
+    /// Find news coverage of bills and topics: search GDELT for Kenyan
+    /// articles around each debate, then keep the ones the model judges to be
+    /// about that bill or topic.
+    async fn run_news(
+        &self,
+        store: &PostgresStore,
+        summarizer: &dyn Summarizer,
+        metrics: &dyn MetricsSink,
+    ) {
+        use odnelazm_ingest::news::{self, SearchError};
+        use std::time::{Duration, Instant};
+
+        // A run of failed searches means GDELT is refusing us; stop rather
+        // than spend the night retrying.
+        const MAX_CONSECUTIVE_FAILURES: u32 = 5;
+        const RATE_LIMIT_BACKOFF_SECS: [u64; 3] = [30, 60, 120];
+
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(60))
+            .user_agent("odnelazm-pipeline")
+            .build()
+            .unwrap_or_else(|e| {
+                log::error!("news: failed to build HTTP client: {e}");
+                process::exit(1);
+            });
+
+        let mut subjects = store
+            .pending_bill_news(self.news_limit)
+            .await
+            .inspect_err(|e| log::error!("{e}"))
+            .unwrap_or_default();
+        let room = self.news_limit.saturating_sub(subjects.len() as u32);
+        if room > 0 {
+            subjects.extend(
+                store
+                    .pending_topic_news(room)
+                    .await
+                    .inspect_err(|e| log::error!("{e}"))
+                    .unwrap_or_default(),
+            );
+        }
+        log::info!("news: {} bill(s) and topic(s) to search", subjects.len());
+
+        let today = chrono::Utc::now().date_naive();
+        let mut last_request: Option<Instant> = None;
+        let (mut searched, mut linked, mut failed) = (0u64, 0u64, 0u64);
+        let mut consecutive_failures = 0u32;
+
+        for subject in &subjects {
+            if consecutive_failures >= MAX_CONSECUTIVE_FAILURES {
+                log::error!("news: stopping after {consecutive_failures} failed searches in a row");
+                break;
+            }
+            let kind = subject.kind.as_str();
+
+            let candidates = match news::search_terms(subject) {
+                // Nothing to search on: record it as searched, with no coverage.
+                None => Vec::new(),
+                Some(terms) => {
+                    let (start, end) = news::search_window(subject, today);
+                    let mut outcome = Err(SearchError::RateLimited);
+                    for backoff in std::iter::once(0).chain(RATE_LIMIT_BACKOFF_SECS) {
+                        if backoff > 0 {
+                            log::warn!("news: GDELT rate limit, waiting {backoff}s");
+                            tokio::time::sleep(Duration::from_secs(backoff)).await;
+                        }
+                        if let Some(at) = last_request
+                            && at.elapsed() < news::GDELT_REQUEST_SPACING
+                        {
+                            tokio::time::sleep(news::GDELT_REQUEST_SPACING - at.elapsed()).await;
+                        }
+                        last_request = Some(Instant::now());
+                        outcome = news::search(&client, &terms, start, end).await;
+                        if !matches!(outcome, Err(SearchError::RateLimited)) {
+                            break;
+                        }
+                    }
+                    match outcome {
+                        Ok(articles) => articles,
+                        Err(SearchError::Rejected(message)) => {
+                            log::warn!("news: {kind} {}: query rejected: {message}", subject.name);
+                            Vec::new()
+                        }
+                        Err(error) => {
+                            consecutive_failures += 1;
+                            failed += 1;
+                            metrics.counter("news_failures", 1, &[("stage", "search")]);
+                            log::warn!("news: {kind} {}: {error}", subject.name);
+                            continue;
+                        }
+                    }
+                }
+            };
+            consecutive_failures = 0;
+            searched += 1;
+
+            let candidates: Vec<_> = candidates.into_iter().take(news::MAX_CANDIDATES).collect();
+            let kept: Vec<_> = if candidates.is_empty() {
+                Vec::new()
+            } else {
+                let prompt = news::relevance_prompt(subject, &candidates);
+                let reply = match summarizer.summarize(&prompt).await {
+                    Ok(reply) => reply,
+                    Err(error) => {
+                        failed += 1;
+                        metrics.counter("news_failures", 1, &[("stage", "relevance")]);
+                        log::warn!("news: {kind} {}: {error}", subject.name);
+                        continue;
+                    }
+                };
+                let Some(indexes) = news::parse_relevance(&reply, candidates.len()) else {
+                    failed += 1;
+                    metrics.counter("news_failures", 1, &[("stage", "relevance")]);
+                    log::warn!(
+                        "news: {kind} {}: no article list in the reply",
+                        subject.name
+                    );
+                    continue;
+                };
+                indexes.into_iter().map(|i| candidates[i].clone()).collect()
+            };
+
+            log::info!(
+                "news: {kind} {}: kept {} of {} candidate(s)",
+                subject.name,
+                kept.len(),
+                candidates.len()
+            );
+            if self.dry_run {
+                for article in &kept {
+                    log::info!("news:   {} ({})", article.title, article.domain);
+                }
+                continue;
+            }
+            match store.store_news(subject, &kept, &self.model).await {
+                Ok(()) => {
+                    linked += kept.len() as u64;
+                    metrics.counter("news_articles_linked", kept.len() as u64, &[("kind", kind)]);
+                }
+                Err(error) => {
+                    failed += 1;
+                    log::error!("news: {kind} {}: {error}", subject.name);
+                }
+            }
+            if searched % 20 == 0 {
+                metrics.flush().await;
+            }
+        }
+        metrics.flush().await;
+        log::info!(
+            "news complete: {searched} searched, {linked} article(s) linked, {failed} failed{}",
+            if self.dry_run {
+                " (dry run, nothing written)"
+            } else {
+                ""
+            }
+        );
+    }
+
     /// Give bills the names they actually have and fold the duplicates those
     /// wrong names created. Needs no LLM.
     async fn run_bill_names(&self, pipeline: &IngestPipeline<PostgresStore>) {
@@ -953,6 +1118,7 @@ enum EnrichTarget {
     BillStages,
     BillDocuments,
     BillNames,
+    News,
 }
 
 impl Display for EnrichTarget {
@@ -969,6 +1135,7 @@ impl Display for EnrichTarget {
             Self::BillStages => write!(f, "bill-stages"),
             Self::BillDocuments => write!(f, "bill-documents"),
             Self::BillNames => write!(f, "bill-names"),
+            Self::News => write!(f, "news"),
         }
     }
 }

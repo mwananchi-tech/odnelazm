@@ -39,6 +39,9 @@ name: Scheduled Enrichment
 # Until the primary is configured the workflow exits successfully with a
 # notice, so it is safe to enable before credentials exist.
 #
+# news runs early, before the long summary targets, so a run that reaches
+# the job timeout still searches; it reads whatever summaries already exist.
+#
 # Targets run sequentially and a failure in one does not stop the rest: each
 # target is idempotent (already-summarised items are skipped), so the next
 # scheduled run retries only what is left.
@@ -51,7 +54,7 @@ on:
       targets:
         description: "Space-separated enrichment targets to run"
         required: false
-        default: "youtube standings bill-stages bill-documents bill-names bill-mentions bill-journeys bill-speakers topics topic-speakers sittings"
+        default: "youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings"
 
 concurrency:
   group: scheduled-enrichment
@@ -107,7 +110,7 @@ jobs:
             echo "::notice::ENRICH_* secrets/variables are not configured; skipping enrichment run."
             exit 0
           fi
-          TARGETS="${{ inputs.targets || 'youtube standings bill-stages bill-documents bill-names bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
+          TARGETS="${{ inputs.targets || 'youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings' }}"
           secondary=" ${SECONDARY_TARGETS:-} "
           failed=0
           for target in $TARGETS; do

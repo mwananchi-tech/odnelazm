@@ -11,6 +11,7 @@ use crate::{
     bill_match::BillIdentity,
     bill_name::{BillNamePlan, BillNamingState},
     extract::{ExtractedBillMention, ExtractedTopic},
+    news::{NewsArticle, NewsSubject, NewsSubjectKind},
     store::{
         BillMentionContext, DataStore, IngestionRunCompletion, MemberProfileData, MemberRecord,
         MemberSourceIdentity, PendingBillAppearanceSummary, PendingBillJourneySummary,
@@ -54,6 +55,8 @@ const BILL_STAGE_MIGRATION: &str = include_str!("../migrations/0025_bill_stage.s
 const BILL_DOCUMENT_MIGRATION: &str = include_str!("../migrations/0026_bill_document.sql");
 #[cfg(test)]
 const BILL_NAME_MIGRATION: &str = include_str!("../migrations/0027_bill_name.sql");
+#[cfg(test)]
+const NEWS_MIGRATION: &str = include_str!("../migrations/0028_news.sql");
 
 const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0001_init.sql"),
@@ -107,6 +110,7 @@ const MIGRATIONS: &str = concat!(
     include_str!("../migrations/0026_bill_document.sql"),
     "\n",
     include_str!("../migrations/0027_bill_name.sql"),
+    include_str!("../migrations/0028_news.sql"),
 );
 
 const UPDATE_SITTING_SQL: &str = r#"
@@ -1691,6 +1695,7 @@ impl DataStore for PostgresStore {
                     name_source = COALESCE(b.name_source, d.name_source),
                     name_checked_at = greatest(
                         b.name_checked_at, d.name_checked_at),
+                    news_checked_at = NULL,
                     summary = COALESCE(b.summary, d.summary),
                     summary_model = CASE WHEN b.summary IS NULL
                         THEN d.summary_model ELSE b.summary_model END,
@@ -1715,6 +1720,19 @@ impl DataStore for PostgresStore {
                              dup.updated_at DESC
                 ) d
                 WHERE b.id = d.survivor_id
+                "#,
+            )
+            .persistent(false)
+            .execute(&mut *tx)
+            .await?;
+
+            sqlx::query(
+                r#"
+                INSERT INTO bill_news (bill_id, article_id, model, linked_at)
+                SELECT m.survivor, n.article_id, n.model, n.linked_at
+                FROM bill_news n
+                JOIN bill_merge_map m ON m.duplicate = n.bill_id
+                ON CONFLICT (bill_id, article_id) DO NOTHING
                 "#,
             )
             .persistent(false)
@@ -1788,6 +1806,7 @@ impl DataStore for PostgresStore {
                     name_source = r.source,
                     summary_stale_at = CASE WHEN b.summary IS NOT NULL
                         THEN now() ELSE b.summary_stale_at END,
+                    news_checked_at = NULL,
                     updated_at = now()
                 FROM bill_rename_map r
                 WHERE b.id = r.id
@@ -1813,6 +1832,147 @@ impl DataStore for PostgresStore {
 
         tx.commit().await?;
         Ok((renamed, plan.merges.len() as u64))
+    }
+
+    async fn pending_bill_news(&self, limit: u32) -> Result<Vec<NewsSubject>> {
+        let rows =
+            sqlx::query_as::<_, (Uuid, String, Option<String>, String, NaiveDate, NaiveDate)>(
+                r#"
+            SELECT b.id, b.name, b.summary,
+                   string_agg(DISTINCT bm.house, ', ' ORDER BY bm.house),
+                   min(s.date), max(s.date)
+            FROM bills b
+            JOIN bill_mentions bm ON bm.bill_id = b.id AND bm.active
+            JOIN sittings s ON s.id = bm.sitting_id
+            GROUP BY b.id
+            HAVING b.news_checked_at IS NULL
+                OR (b.news_checked_at < now() - interval '7 days'
+                    AND max(s.date) >= current_date - 90)
+            ORDER BY (b.news_checked_at IS NOT NULL), max(s.date) DESC
+            LIMIT $1
+            "#,
+            )
+            .persistent(false)
+            .bind(limit as i64)
+            .fetch_all(&self.pool)
+            .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(
+                |(id, name, summary, house, first_date, last_date)| NewsSubject {
+                    kind: NewsSubjectKind::Bill,
+                    id,
+                    name,
+                    house,
+                    summary,
+                    first_date,
+                    last_date,
+                },
+            )
+            .collect())
+    }
+
+    async fn pending_topic_news(&self, limit: u32) -> Result<Vec<NewsSubject>> {
+        let rows = sqlx::query_as::<_, (Uuid, String, Option<String>, String, NaiveDate)>(
+            r#"
+            SELECT t.id, t.title, t.summary, s.house, s.date
+            FROM topics t
+            JOIN sittings s ON s.id = t.sitting_id
+            WHERE t.active AND t.speech_count > 0
+              AND t.summary IS NOT NULL
+              AND t.news_checked_at IS NULL
+              AND t.section_type ILIKE '%statement%'
+              AND s.date <= current_date - 7
+            ORDER BY s.date DESC
+            LIMIT $1
+            "#,
+        )
+        .persistent(false)
+        .bind(limit as i64)
+        .fetch_all(&self.pool)
+        .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|(id, name, summary, house, date)| NewsSubject {
+                kind: NewsSubjectKind::Topic,
+                id,
+                name,
+                house,
+                summary,
+                first_date: date,
+                last_date: date,
+            })
+            .collect())
+    }
+
+    async fn store_news(
+        &self,
+        subject: &NewsSubject,
+        articles: &[NewsArticle],
+        model: &str,
+    ) -> Result<()> {
+        let mut tx = self.pool.begin().await?;
+        for article in articles {
+            let (article_id,): (Uuid,) = sqlx::query_as(
+                r#"
+                INSERT INTO news_articles
+                    (url, title, domain, published_at, image_url, language)
+                VALUES ($1, $2, $3, $4, $5, $6)
+                ON CONFLICT (url) DO UPDATE SET
+                    title = EXCLUDED.title,
+                    published_at = COALESCE(news_articles.published_at, EXCLUDED.published_at),
+                    image_url = COALESCE(news_articles.image_url, EXCLUDED.image_url)
+                RETURNING id
+                "#,
+            )
+            .persistent(false)
+            .bind(&article.url)
+            .bind(&article.title)
+            .bind(&article.domain)
+            .bind(article.published_at)
+            .bind(&article.image_url)
+            .bind(&article.language)
+            .fetch_one(&mut *tx)
+            .await?;
+
+            let link = match subject.kind {
+                NewsSubjectKind::Bill => {
+                    r#"
+                    INSERT INTO bill_news (bill_id, article_id, model)
+                    VALUES ($1, $2, $3)
+                    ON CONFLICT (bill_id, article_id) DO NOTHING
+                    "#
+                }
+                NewsSubjectKind::Topic => {
+                    r#"
+                    INSERT INTO topic_news (topic_id, article_id, model)
+                    VALUES ($1, $2, $3)
+                    ON CONFLICT (topic_id, article_id) DO NOTHING
+                    "#
+                }
+            };
+            sqlx::query(link)
+                .persistent(false)
+                .bind(subject.id)
+                .bind(article_id)
+                .bind(model)
+                .execute(&mut *tx)
+                .await?;
+        }
+
+        let mark = match subject.kind {
+            NewsSubjectKind::Bill => "UPDATE bills SET news_checked_at = now() WHERE id = $1",
+            NewsSubjectKind::Topic => "UPDATE topics SET news_checked_at = now() WHERE id = $1",
+        };
+        sqlx::query(mark)
+            .persistent(false)
+            .bind(subject.id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(())
     }
 
     async fn update_member_profile(&self, member_id: Uuid, e: &MemberProfileData) -> Result<()> {
@@ -2428,7 +2588,7 @@ mod tests {
         DERIVED_RECONCILIATION_MIGRATION, FIND_CANONICAL_MEMBER_SQL,
         FIND_MEMBER_SOURCE_BY_EXTERNAL_KEY_SQL, FIND_MEMBER_SOURCE_BY_URL_SQL,
         INGESTION_RUN_ACCOUNTING_MIGRATION, INSERT_MEMBER_SOURCE_SQL, INSERT_SITTING_SQL,
-        MEMBER_COUNTY_MIGRATION, MEMBER_STANDING_MIGRATION, MIGRATIONS,
+        MEMBER_COUNTY_MIGRATION, MEMBER_STANDING_MIGRATION, MIGRATIONS, NEWS_MIGRATION,
         SITTING_PARLIAMENT_MIGRATION, SITTING_SECTION_TIMESTAMPS_MIGRATION,
         SITTING_TRANSCRIPT_SEGMENTS_MIGRATION, SITTING_YOUTUBE_TRANSCRIPT_MIGRATION,
         SOURCE_IDENTITY_MIGRATION, SPEAKER_CONTEXT_MIGRATION, UPDATE_CANONICAL_MEMBER_SQL,
@@ -2476,7 +2636,9 @@ mod tests {
         assert!(bill_stage_position < bill_document_position);
         let bill_name_position = MIGRATIONS.find(BILL_NAME_MIGRATION).unwrap();
         assert!(bill_document_position < bill_name_position);
-        assert!(MIGRATIONS.ends_with(BILL_NAME_MIGRATION));
+        let news_position = MIGRATIONS.find(NEWS_MIGRATION).unwrap();
+        assert!(bill_name_position < news_position);
+        assert!(MIGRATIONS.ends_with(NEWS_MIGRATION));
     }
 
     #[test]
