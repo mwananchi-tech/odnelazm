@@ -91,6 +91,7 @@ Ingestion and enrichment flows are documented in depth in [docs/ingestion.md](do
 
 ## Commits, PRs, CI
 
+- **AI use follows [AI_POLICY.md](AI_POLICY.md)**: a person owns every change, no AI `Co-authored-by` lines (CI rejects them), and destructive or shared actions need a maintainer's explicit approval each time.
 - **Conventional commits**: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:` — history is consistently prefixed, and merged PRs append the PR number (`feat: ingest current Hansards from PDFs (#95)`).
 - Work lands through PRs into `main` (squash-merged). Dependabot handles dependency bumps; don't hand-roll them.
 - CI on push/PR to `main` runs `cargo test --no-fail-fast`, `cargo fmt --all -- --check`, `cargo clippy -- -D warnings`. A weekly `cargo audit` opens an issue on critical vulnerabilities.
