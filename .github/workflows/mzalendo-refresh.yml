@@ -1,0 +1,93 @@
+name: Mzalendo refresh
+
+# Re-reads mzalendo pages to refresh facts on records we already hold. None
+# of these targets uses an LLM:
+#
+#   bill-stages     the bill tracker: where each bill stands and its journey
+#   bill-documents  each tracker page's linked parliament.go.ke document
+#   bill-names      official titles from the tracker; folds duplicate bills
+#   standings       every member profile: why and when service ended
+#
+# These facts change slowly (members rarely leave mid-term, bills move when
+# Parliament sits), so twice a week is enough and keeps load on a
+# third-party site low. bill-stages runs first because the other bill
+# targets read the tracker links it stores.
+#
+# Needs only the shared ENRICH_DATABASE_URL secret. Exits with a notice when
+# it is not configured. Every target is idempotent.
+
+on:
+  schedule:
+    - cron: "0 2 * * 1,4" # Mondays and Thursdays at 02:00 UTC
+  workflow_dispatch:
+    # One checkbox per target, all ticked by default. A scheduled run runs
+    # all of them.
+    inputs:
+      bill_stages:
+        description: "bill-stages"
+        type: boolean
+        default: true
+      bill_documents:
+        description: "bill-documents"
+        type: boolean
+        default: true
+      bill_names:
+        description: "bill-names"
+        type: boolean
+        default: true
+      standings:
+        description: "standings"
+        type: boolean
+        default: true
+
+concurrency:
+  group: mzalendo-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      # Keep in sync with rust-toolchain.toml (single source of truth).
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.100.1"
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build pipeline
+        run: cargo build -p msingi-ingest --release
+
+      - name: Refresh from mzalendo
+        env:
+          DATABASE_URL: ${{ secrets.ENRICH_DATABASE_URL }}
+          RUN_BILL_STAGES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_stages }}
+          RUN_BILL_DOCUMENTS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_documents }}
+          RUN_BILL_NAMES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_names }}
+          RUN_STANDINGS: ${{ github.event_name != 'workflow_dispatch' || inputs.standings }}
+        run: |
+          set -u
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::notice::ENRICH_DATABASE_URL is not configured; skipping."
+            exit 0
+          fi
+          failed=0
+          for target in bill-stages bill-documents bill-names standings; do
+            flag="RUN_$(echo "$target" | tr 'a-z-' 'A-Z_')"
+            [ "${!flag:-false}" = "true" ] || continue
+            echo "::group::refresh $target"
+            if ./target/release/msingi-pipeline enrich "$target" --concurrency 2; then
+              echo "refresh $target: done"
+            else
+              echo "::error::refresh $target failed"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $failed
