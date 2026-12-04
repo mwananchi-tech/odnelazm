@@ -203,10 +203,10 @@ struct EnrichCmd {
     #[arg(long, env = "ENRICH_TIME_BUDGET_MINS")]
     time_budget_mins: Option<u64>,
 
-    /// Set when a summary target stopped because its provider kept failing,
+    /// Set when a target stopped early on a failing provider or database,
     /// so the run exits non-zero.
     #[arg(skip)]
-    provider_failed: std::sync::atomic::AtomicBool,
+    target_failed: std::sync::atomic::AtomicBool,
 
     /// Most bills and topics the news target matches in one run. Only those
     /// with matching stories cost a model call.
@@ -220,6 +220,31 @@ struct EnrichCmd {
 }
 
 impl EnrichCmd {
+    /// Run a target's pending query, retrying once. A database error must not
+    /// read as "nothing pending": that is how a flaky pooler connection once
+    /// ended targets early every night with a green run. A second failure
+    /// stops the target and makes the run exit non-zero.
+    async fn fetch_pending<T, F, Fut>(&self, target: &str, fetch: F) -> Option<Vec<T>>
+    where
+        F: Fn() -> Fut,
+        Fut: std::future::Future<Output = msingi_ingest::Result<Vec<T>>>,
+    {
+        match fetch().await {
+            Ok(rows) => return Some(rows),
+            Err(error) => log::warn!("{target}: pending query failed, retrying: {error}"),
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        match fetch().await {
+            Ok(rows) => Some(rows),
+            Err(error) => {
+                self.target_failed
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                log::error!("{target}: stopping, pending query failed twice: {error}");
+                None
+            }
+        }
+    }
+
     fn time_budget(&self) -> Option<std::time::Duration> {
         self.time_budget_mins
             .map(|mins| std::time::Duration::from_secs(mins * 60))
@@ -230,7 +255,7 @@ impl EnrichCmd {
     fn stopped_early(&self, target: &str, reason: &StopReason) {
         match reason {
             StopReason::ProviderFailing { .. } => {
-                self.provider_failed
+                self.target_failed
                     .store(true, std::sync::atomic::Ordering::Relaxed);
                 log::error!("{target}: stopping, {reason}");
             }
@@ -301,7 +326,7 @@ impl EnrichCmd {
             EnrichTarget::News => self.run_news(store, summarizer, metrics).await,
         }
         if self
-            .provider_failed
+            .target_failed
             .load(std::sync::atomic::Ordering::Relaxed)
         {
             process::exit(1);
@@ -317,11 +342,14 @@ impl EnrichCmd {
         let mut total = 0u64;
         let mut guard = BatchGuard::new(self.time_budget());
         loop {
-            let pending = store
-                .pending_bill_appearance_summaries(self.batch)
+            let Some(pending) = self
+                .fetch_pending("bill-mentions", || {
+                    store.pending_bill_appearance_summaries(self.batch)
+                })
                 .await
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
+            else {
+                break;
+            };
             if pending.is_empty() {
                 break;
             }
@@ -381,11 +409,14 @@ impl EnrichCmd {
         let mut total = 0u64;
         let mut guard = BatchGuard::new(self.time_budget());
         loop {
-            let pending = store
-                .pending_bill_journey_summaries(self.batch)
+            let Some(pending) = self
+                .fetch_pending("bill-journeys", || {
+                    store.pending_bill_journey_summaries(self.batch)
+                })
                 .await
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
+            else {
+                break;
+            };
             if pending.is_empty() {
                 break;
             }
@@ -440,11 +471,12 @@ impl EnrichCmd {
         let mut total = 0u64;
         let mut guard = BatchGuard::new(self.time_budget());
         loop {
-            let pending = store
-                .pending_bill_summaries(self.batch)
+            let Some(pending) = self
+                .fetch_pending("bill-speakers", || store.pending_bill_summaries(self.batch))
                 .await
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
+            else {
+                break;
+            };
             if pending.is_empty() {
                 break;
             }
@@ -512,11 +544,14 @@ impl EnrichCmd {
         let mut total = 0u64;
         let mut guard = BatchGuard::new(self.time_budget());
         loop {
-            let pending = store
-                .pending_topic_appearance_summaries(self.batch)
+            let Some(pending) = self
+                .fetch_pending("topics", || {
+                    store.pending_topic_appearance_summaries(self.batch)
+                })
                 .await
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
+            else {
+                break;
+            };
             if pending.is_empty() {
                 break;
             }
@@ -571,11 +606,14 @@ impl EnrichCmd {
         let mut total = 0u64;
         let mut guard = BatchGuard::new(self.time_budget());
         loop {
-            let pending = store
-                .pending_topic_summaries(self.batch)
+            let Some(pending) = self
+                .fetch_pending("topic-speakers", || {
+                    store.pending_topic_summaries(self.batch)
+                })
                 .await
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
+            else {
+                break;
+            };
             if pending.is_empty() {
                 break;
             }
@@ -660,11 +698,14 @@ impl EnrichCmd {
         // not tripping the wall does.
         const YOUTUBE_REQUEST_SPACING: std::time::Duration = std::time::Duration::from_millis(2000);
         const YOUTUBE_FAILURE_COOLDOWN: std::time::Duration = std::time::Duration::from_secs(30);
-        let pending = store
-            .pending_sittings_without_youtube(PENDING_CAP, self.oldest_first)
+        let Some(pending) = self
+            .fetch_pending("youtube", || {
+                store.pending_sittings_without_youtube(PENDING_CAP, self.oldest_first)
+            })
             .await
-            .inspect_err(|e| log::error!("{e}"))
-            .unwrap_or_default();
+        else {
+            return;
+        };
         log::info!(
             "youtube: {} pending sittings scanned ({})",
             pending.len(),
@@ -938,11 +979,12 @@ impl EnrichCmd {
         let mut total = 0u64;
         let mut guard = BatchGuard::new(self.time_budget());
         loop {
-            let pending = store
-                .pending_sitting_summaries(self.batch)
+            let Some(pending) = self
+                .fetch_pending("sittings", || store.pending_sitting_summaries(self.batch))
                 .await
-                .inspect_err(|e| log::error!("{e}"))
-                .unwrap_or_default();
+            else {
+                break;
+            };
             if pending.is_empty() {
                 break;
             }
@@ -1154,20 +1196,21 @@ impl EnrichCmd {
         }
 
         let checked_at = chrono::Utc::now();
-        let mut subjects = store
-            .pending_bill_news(self.news_limit)
+        let Some(mut subjects) = self
+            .fetch_pending("news", || store.pending_bill_news(self.news_limit))
             .await
-            .inspect_err(|e| log::error!("{e}"))
-            .unwrap_or_default();
+        else {
+            return;
+        };
         let room = self.news_limit.saturating_sub(subjects.len() as u32);
         if room > 0 {
-            subjects.extend(
-                store
-                    .pending_topic_news(room)
-                    .await
-                    .inspect_err(|e| log::error!("{e}"))
-                    .unwrap_or_default(),
-            );
+            let Some(topics) = self
+                .fetch_pending("news", || store.pending_topic_news(room))
+                .await
+            else {
+                return;
+            };
+            subjects.extend(topics);
         }
         log::info!("news: {} bill(s) and topic(s) to check", subjects.len());
 
