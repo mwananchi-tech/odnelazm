@@ -86,22 +86,26 @@ impl IngestCmd {
     async fn run(&self, pipeline: &IngestPipeline<PostgresStore>) {
         if !self.skip_sittings {
             let stats = match (self.start_date, self.end_date) {
-                (Some(start), Some(end)) => {
-                    log::info!(
-                        "Ingesting range {start} to {end} (concurrency={})",
-                        self.concurrency
-                    );
-                    pipeline
-                        .ingest_sittings_in_range(start, end, &self.parliament, self.concurrency)
-                        .await
-                }
-                _ => {
+                (None, None) => {
                     log::info!(
                         "Ingesting all current sittings (concurrency={})",
                         self.concurrency
                     );
                     pipeline
                         .ingest_all_sittings(&self.parliament, self.concurrency)
+                        .await
+                }
+                (start, end) => {
+                    let bound =
+                        |d: Option<NaiveDate>| d.map_or("open".to_string(), |d| d.to_string());
+                    log::info!(
+                        "Ingesting range {} to {} (concurrency={})",
+                        bound(start),
+                        bound(end),
+                        self.concurrency
+                    );
+                    pipeline
+                        .ingest_sittings_in_range(start, end, &self.parliament, self.concurrency)
                         .await
                 }
             }
