@@ -92,7 +92,8 @@ This makes every target **idempotent**: re-running skips fresh summaries and reg
 | `bill-stages` | **No LLM.** Reads mzalendo's bill tracker and records where each bill stands (signed into law, passed, withdrawn or lapsed, still in the House) with the stage date and journey | — | `bills.tracker_url`, `bills.stage`, `bills.stage_kind`, `bills.stage_date`, `bills.stage_history` |
 | `bill-documents` | **No LLM.** Reads the parliament.go.ke file each bill's tracker page links, and whether it is the bill's own text or the Bills Tracker PDF | — | `bills.document_url`, `bills.document_kind`, `bills.document_checked_at` |
 | `bill-names` | **No LLM.** Corrects bill names that Hansard derived from section headings ("Message Passage Of The Finance Bill"), taking the tracker's official title where it agrees, and folds the duplicate bills those wrong names created into one row | — | `bills.name`, `bills.name_source`, `bills.name_checked_at`; merged bills' debates move to the survivor |
-| `news` | Which news articles are about each bill and each statement or question raised in the House | GDELT search results (headline, outlet, date) plus the bill's or topic's summary | `news_articles`, linked through `bill_news` and `topic_news` |
+| `news-feeds` | **No LLM.** Reads Kenyan outlets' RSS feeds and stores each new story's headline, link, outlet, date, image and a short snippet | — | `news_articles` |
+| `news` | Which collected stories are about each recently debated bill and each recent statement or question | Matching stories (headline, outlet, date, snippet) plus the bill's or topic's summary | `bill_news`, `topic_news` |
 
 The sitting summary prompt asks for fixed markdown sections (Bills and Legislation, Questions and Statements, Motions and Notices, Key Debates and Controversies, Overall Tone) under 500 words; the member-contribution prompts ask for 2–3 factual sentences. All prompts instruct the model not to invent details.
 
@@ -211,54 +212,75 @@ The extractor is deliberately left alone. It has no way to know that today's
 target that can see every bill at once, and this target also absorbs the
 procedural names future ingests add.
 
-## The news target
+## The news-feeds and news targets
 
-`news` finds press coverage for bills and for statements and questions raised
-in the House, so Bunge Hub can show what was reported alongside what was said.
+Together these find press coverage for bills and for statements and questions
+raised in the House, so Bunge Hub can show what was reported alongside what
+was said.
 
-1. **Pick subjects.** Bills first: every bill never searched, plus bills
-   debated in the last 90 days whose last search is over a week old. Then
-   topics: statements and questions (`section_type` containing "statement")
-   that have a summary, were never searched, and whose sitting is at least a
-   week old so coverage has had time to appear. A run handles at most
+### news-feeds (no LLM)
+
+Kenyan outlets publish RSS feeds of their latest stories. The outlets are
+listed in `news::OUTLETS` (`crates/odnelazm-ingest/src/news.rs`): Nation, The
+Standard, Citizen Digital, Capital FM, KBC, People Daily, Kenyans.co.ke and
+Tuko. For each one the target reads the homepage and takes the feeds it
+advertises (`<link rel="alternate" type="application/rss+xml">`), plus any
+feeds listed for outlets whose homepage does not advertise them or refuses us.
+Comment feeds are skipped.
+
+Feeds only hold the last day or so. Paged feeds (WordPress, `?paged=N`) are
+read back until 36 hours ago or ten pages; a feed that ignores the parameter
+returns page one again, which adds nothing new and ends the walk. Each story
+is stored once by URL in `news_articles`: headline, outlet, publication date,
+image, and the first 400 characters of the feed's description as plain text.
+The snippet is used only for matching and is never shown. Article text is
+never fetched.
+
+Because feeds roll over quickly, `news-feeds.yml` runs this every three hours.
+It needs only the database secret. A run where no feed can be read exits
+non-zero.
+
+### news
+
+`news` collects the latest stories first, then:
+
+1. **Picks subjects.** Bills debated in the last 90 days, then statements and
+   questions (`section_type` containing "statement") from the last 30 days
+   that have a summary. Either kind is due only when stories have arrived
+   since its last match (`news_checked_at`). A run checks at most
    `--news-limit` subjects (default 300).
-2. **Search.** The [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
-   in `artlist` mode, limited to Kenyan outlets (`sourcecountry:kenya`). A
-   bill is searched as an exact phrase with the year and number dropped ("The
-   Finance Bill, 2025" becomes `"Finance Bill"`) between 30 days before its
-   first debate and 60 days after its last. A topic is searched on up to four
-   content words of its title, all required, from 3 days before its sitting to
-   21 days after. Syndicated copies (the same headline from several outlets)
-   are folded into one candidate.
-3. **Judge.** The top 20 candidates go to the model with the bill's or topic's
-   summary, and it replies with the numbers of the articles that are about
-   that bill or matter. The name search alone pulls in other years' bills of
-   the same name and stories that only share words; the prompt tells the
-   model to drop those and to drop anything it is unsure of. At most 8
-   articles are linked per subject per run.
-4. **Store.** Kept articles are upserted into `news_articles` by URL and
-   linked through `bill_news` or `topic_news` with the model that judged them.
-   The subject's `news_checked_at` is set whether or not anything was kept.
+2. **Finds candidates** in Postgres full-text search over each story's
+   headline and snippet (`news_articles.search`, English stemming). A bill
+   matches as an exact phrase with the year and number dropped ("The Finance
+   Bill, 2025" becomes "Finance Bill"), published between 30 days before its
+   first debate and 60 days after its last. A topic matches when a story
+   contains at least two of up to six content words from its title, published
+   between 3 days before its sitting and 21 days after. Only stories collected
+   since the subject's last match and not yet linked to it are candidates, so
+   nothing is judged twice. At most 20, newest first.
+3. **Judges.** Subjects with candidates go to the model with the bill's or
+   topic's summary and each candidate's headline, outlet, date and snippet. It
+   replies with the numbers of the stories about that bill or matter. Words
+   alone pull in other bills with similar names and stories that only share
+   terms; the prompt tells the model to drop those and anything it is unsure
+   of. At most 8 links per subject per run.
+4. **Stores** the kept links in `bill_news` or `topic_news` with the model
+   that judged them, and sets `news_checked_at` to the time the run started.
+   A subject with no candidates costs no model call and is simply marked.
 
-Only the headline, outlet domain, publication date, share image and link are
-stored, never the article text. GDELT's `seendate` is when GDELT first saw the
-article, which is usually within hours of publication.
-
-GDELT allows one request every five seconds. The target spaces searches six
-seconds apart, waits 30, 60 and then 120 seconds on a rate-limit reply, and
-stops after five failed searches in a row; whatever is left stays pending for
-the next run. A query GDELT refuses outright is recorded as searched with no
-coverage. A model failure, or a reply with no number list, leaves the subject
-pending. `--dry-run` searches and judges but writes nothing, logging each
-kept headline.
+A model failure, or a reply with no number list, leaves the subject pending
+for the next run. `--dry-run` reads feeds and judges candidates but writes
+nothing, logging each kept headline.
 
 When `bill-names` renames a bill or merges duplicates, the bill's
-`news_checked_at` is cleared so the next run searches under the corrected name,
+`news_checked_at` is cleared so it is matched again under the corrected name,
 and the duplicates' links move to the surviving bill.
 
 The prompts are short, so `news` suits the secondary provider
-(`ENRICH_SECONDARY_TARGETS`). The cron runs it right after `bill-names`, ahead
-of the long summary targets, so a run that hits the job timeout still searches.
+(`ENRICH_SECONDARY_TARGETS`). The nightly cron runs it right after
+`bill-names`, ahead of the long summary targets, so a run that hits the job
+timeout still links coverage. Coverage starts from when collection began;
+there is no backfill of older stories.
 
 ## Metrics
 
@@ -268,8 +290,9 @@ When `--metrics-url` points at a Prometheus pushgateway, the pipeline pushes aft
 |---|---|---|
 | `summaries_written` | counter | Summaries persisted, labelled by `target` and `model` |
 | `summary_failures` | counter | LLM call failures, labelled by `target` |
-| `news_articles_linked` | counter | Articles the `news` target linked, labelled by `kind` (`bill` or `topic`) |
-| `news_failures` | counter | `news` searches or model calls that failed, labelled by `stage` (`search` or `relevance`) |
+| `news_articles_collected` | counter | New stories stored from news feeds |
+| `news_articles_linked` | counter | Stories the `news` target linked, labelled by `kind` (`bill` or `topic`) |
+| `news_failures` | counter | Feeds that could not be read or model calls that failed, labelled by `stage` (`feed` or `relevance`) |
 | `llm_input_tokens` | counter | Input tokens fed to the model (from provider usage stats) |
 | `llm_output_tokens` | counter | Output tokens generated |
 | `llm_reasoning_tokens` | counter | Reasoning/chain-of-thought tokens |

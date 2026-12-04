@@ -1,21 +1,27 @@
 -- News coverage of bills and topics.
 --
--- Articles come from the GDELT DOC API and are linked only when the model
--- judged them to be about that bill or topic. We keep the headline, outlet
--- and link, never the article text.
+-- news_articles holds stories read from Kenyan outlets' RSS feeds: headline,
+-- outlet, link, and a short plain-text snippet used only for matching. We
+-- never store the article text. An article is linked to a bill or topic only
+-- when the model judged it to be about that bill or topic.
 CREATE TABLE IF NOT EXISTS news_articles (
     id            UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
     url           TEXT        NOT NULL UNIQUE,
     title         TEXT        NOT NULL,
-    domain        TEXT        NOT NULL,
+    outlet        TEXT        NOT NULL,
     published_at  TIMESTAMPTZ,
     image_url     TEXT,
-    language      TEXT,
-    source        TEXT        NOT NULL DEFAULT 'gdelt',
-    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    snippet       TEXT,
+    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    search        TSVECTOR    GENERATED ALWAYS AS (
+        to_tsvector('english', title || ' ' || COALESCE(snippet, ''))
+    ) STORED
 );
 
-CREATE INDEX IF NOT EXISTS news_articles_published_idx ON news_articles (published_at DESC);
+CREATE INDEX IF NOT EXISTS news_articles_search_idx ON news_articles USING gin (search);
+CREATE INDEX IF NOT EXISTS news_articles_published_idx
+    ON news_articles ((COALESCE(published_at, first_seen_at)));
+CREATE INDEX IF NOT EXISTS news_articles_first_seen_idx ON news_articles (first_seen_at);
 
 CREATE TABLE IF NOT EXISTS bill_news (
     bill_id    UUID        NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
@@ -37,7 +43,7 @@ CREATE TABLE IF NOT EXISTS topic_news (
 
 CREATE INDEX IF NOT EXISTS topic_news_article_idx ON topic_news (article_id);
 
--- When the search last ran, found or not, so a quiet bill is not searched
--- again every night.
+-- When the bill or topic was last matched. Articles collected after it are
+-- the only new candidates, so nothing is judged twice.
 ALTER TABLE bills ADD COLUMN IF NOT EXISTS news_checked_at TIMESTAMPTZ;
 ALTER TABLE topics ADD COLUMN IF NOT EXISTS news_checked_at TIMESTAMPTZ;

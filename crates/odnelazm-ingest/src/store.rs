@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 
 use odnelazm::{DataSource, HansardSitting, StandingEnd};
@@ -8,7 +8,7 @@ use crate::Result;
 use crate::bill_match::BillIdentity;
 use crate::bill_name::{BillNamePlan, BillNamingState};
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
-use crate::news::{NewsArticle, NewsSubject};
+use crate::news::{MatchTerms, NewsArticle, NewsSubject};
 use crate::youtube::{SectionAnchor, TranscriptSegment};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -532,22 +532,37 @@ pub trait DataStore: Send + Sync {
     /// bills whose tracker page was read this run. Returns (renamed, merged).
     async fn apply_bill_names(&self, plan: &BillNamePlan, checked: &[Uuid]) -> Result<(u64, u64)>;
 
-    /// Bills due a news search: never searched, or debated in the last 90
-    /// days and last searched over a week ago. Most recently debated first.
+    /// Store stories read from news feeds. Stories already held are left as
+    /// they are. Returns how many were new.
+    async fn store_news_articles(&self, articles: &[NewsArticle]) -> Result<u64>;
+
+    /// Bills debated in the last 90 days that have not been matched since
+    /// the newest collected story. Most recently debated first.
     async fn pending_bill_news(&self, limit: u32) -> Result<Vec<NewsSubject>>;
 
-    /// Statements and questions that have a summary and were never searched,
-    /// from sittings at least a week old so coverage has had time to appear.
-    /// Newest first.
+    /// Statements and questions from the last 30 days that have a summary
+    /// and have not been matched since the newest collected story. Newest
+    /// first.
     async fn pending_topic_news(&self, limit: u32) -> Result<Vec<NewsSubject>>;
 
-    /// Link the kept articles to the subject and mark it searched, in one
-    /// transaction. An empty list only marks it searched.
-    async fn store_news(
+    /// Collected stories that match the subject's terms within its date
+    /// window, were collected after its last match, and are not linked to it
+    /// yet. Newest first.
+    async fn news_candidates(
         &self,
         subject: &NewsSubject,
-        articles: &[NewsArticle],
+        terms: &MatchTerms,
+        limit: u32,
+    ) -> Result<Vec<NewsArticle>>;
+
+    /// Link the kept stories (by URL) to the subject and record when it was
+    /// matched, in one transaction. An empty list only records the match.
+    async fn store_news_links(
+        &self,
+        subject: &NewsSubject,
+        urls: &[String],
         model: &str,
+        checked_at: DateTime<Utc>,
     ) -> Result<()>;
 
     /// Enrich an existing member row with profile-page data.

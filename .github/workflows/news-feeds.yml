@@ -1,0 +1,48 @@
+name: News feeds
+
+# Reads Kenyan outlets' RSS feeds into the news_articles table. Feeds only
+# hold the last day or so of stories, so this runs every three hours; the
+# nightly enrichment run matches what was collected against bills and topics.
+#
+# Needs no LLM, only the shared ENRICH_DATABASE_URL secret. Exits with a
+# notice when it is not configured. Idempotent: stories already held are
+# skipped.
+
+on:
+  schedule:
+    - cron: "15 */3 * * *" # every three hours
+  workflow_dispatch:
+
+concurrency:
+  group: news-feeds
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      # Keep in sync with rust-toolchain.toml (single source of truth).
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.100.1"
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build pipeline
+        run: cargo build -p odnelazm-ingest --release
+
+      - name: Collect news feeds
+        env:
+          DATABASE_URL: ${{ secrets.ENRICH_DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::notice::ENRICH_DATABASE_URL is not configured; skipping."
+            exit 0
+          fi
+          ./target/release/odnelazm-pipeline enrich news-feeds

@@ -3,7 +3,7 @@ use sqlx::{PgPool, Postgres, Transaction};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-use chrono::{Datelike, NaiveDate};
+use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use odnelazm::HansardSitting;
 
 use crate::{
@@ -11,7 +11,7 @@ use crate::{
     bill_match::BillIdentity,
     bill_name::{BillNamePlan, BillNamingState},
     extract::{ExtractedBillMention, ExtractedTopic},
-    news::{NewsArticle, NewsSubject, NewsSubjectKind},
+    news::{MatchTerms, NewsArticle, NewsSubject, NewsSubjectKind},
     store::{
         BillMentionContext, DataStore, IngestionRunCompletion, MemberProfileData, MemberRecord,
         MemberSourceIdentity, PendingBillAppearanceSummary, PendingBillJourneySummary,
@@ -1834,33 +1834,76 @@ impl DataStore for PostgresStore {
         Ok((renamed, plan.merges.len() as u64))
     }
 
+    async fn store_news_articles(&self, articles: &[NewsArticle]) -> Result<u64> {
+        if articles.is_empty() {
+            return Ok(0);
+        }
+        let urls: Vec<&str> = articles.iter().map(|a| a.url.as_str()).collect();
+        let titles: Vec<&str> = articles.iter().map(|a| a.title.as_str()).collect();
+        let outlets: Vec<&str> = articles.iter().map(|a| a.outlet.as_str()).collect();
+        let published: Vec<Option<DateTime<Utc>>> =
+            articles.iter().map(|a| a.published_at).collect();
+        let images: Vec<Option<&str>> = articles.iter().map(|a| a.image_url.as_deref()).collect();
+        let snippets: Vec<Option<&str>> = articles.iter().map(|a| a.snippet.as_deref()).collect();
+        let inserted = sqlx::query(
+            r#"
+            INSERT INTO news_articles (url, title, outlet, published_at, image_url, snippet)
+            SELECT DISTINCT ON (url) * FROM UNNEST(
+                $1::text[], $2::text[], $3::text[], $4::timestamptz[], $5::text[], $6::text[]
+            ) AS a(url, title, outlet, published_at, image_url, snippet)
+            ON CONFLICT (url) DO NOTHING
+            "#,
+        )
+        .persistent(false)
+        .bind(&urls)
+        .bind(&titles)
+        .bind(&outlets)
+        .bind(&published)
+        .bind(&images)
+        .bind(&snippets)
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        Ok(inserted)
+    }
+
     async fn pending_bill_news(&self, limit: u32) -> Result<Vec<NewsSubject>> {
-        let rows =
-            sqlx::query_as::<_, (Uuid, String, Option<String>, String, NaiveDate, NaiveDate)>(
-                r#"
+        let rows = sqlx::query_as::<
+            _,
+            (
+                Uuid,
+                String,
+                Option<String>,
+                String,
+                NaiveDate,
+                NaiveDate,
+                Option<DateTime<Utc>>,
+            ),
+        >(
+            r#"
             SELECT b.id, b.name, b.summary,
                    string_agg(DISTINCT bm.house, ', ' ORDER BY bm.house),
-                   min(s.date), max(s.date)
+                   min(s.date), max(s.date), b.news_checked_at
             FROM bills b
             JOIN bill_mentions bm ON bm.bill_id = b.id AND bm.active
             JOIN sittings s ON s.id = bm.sitting_id
             GROUP BY b.id
-            HAVING b.news_checked_at IS NULL
-                OR (b.news_checked_at < now() - interval '7 days'
-                    AND max(s.date) >= current_date - 90)
-            ORDER BY (b.news_checked_at IS NOT NULL), max(s.date) DESC
+            HAVING max(s.date) >= current_date - 90
+               AND (b.news_checked_at IS NULL
+                    OR b.news_checked_at < (SELECT max(first_seen_at) FROM news_articles))
+            ORDER BY max(s.date) DESC
             LIMIT $1
             "#,
-            )
-            .persistent(false)
-            .bind(limit as i64)
-            .fetch_all(&self.pool)
-            .await?;
+        )
+        .persistent(false)
+        .bind(limit as i64)
+        .fetch_all(&self.pool)
+        .await?;
 
         Ok(rows
             .into_iter()
             .map(
-                |(id, name, summary, house, first_date, last_date)| NewsSubject {
+                |(id, name, summary, house, first_date, last_date, checked_at)| NewsSubject {
                     kind: NewsSubjectKind::Bill,
                     id,
                     name,
@@ -1868,22 +1911,34 @@ impl DataStore for PostgresStore {
                     summary,
                     first_date,
                     last_date,
+                    checked_at,
                 },
             )
             .collect())
     }
 
     async fn pending_topic_news(&self, limit: u32) -> Result<Vec<NewsSubject>> {
-        let rows = sqlx::query_as::<_, (Uuid, String, Option<String>, String, NaiveDate)>(
+        let rows = sqlx::query_as::<
+            _,
+            (
+                Uuid,
+                String,
+                Option<String>,
+                String,
+                NaiveDate,
+                Option<DateTime<Utc>>,
+            ),
+        >(
             r#"
-            SELECT t.id, t.title, t.summary, s.house, s.date
+            SELECT t.id, t.title, t.summary, s.house, s.date, t.news_checked_at
             FROM topics t
             JOIN sittings s ON s.id = t.sitting_id
             WHERE t.active AND t.speech_count > 0
               AND t.summary IS NOT NULL
-              AND t.news_checked_at IS NULL
               AND t.section_type ILIKE '%statement%'
-              AND s.date <= current_date - 7
+              AND s.date >= current_date - 30
+              AND (t.news_checked_at IS NULL
+                   OR t.news_checked_at < (SELECT max(first_seen_at) FROM news_articles))
             ORDER BY s.date DESC
             LIMIT $1
             "#,
@@ -1895,7 +1950,7 @@ impl DataStore for PostgresStore {
 
         Ok(rows
             .into_iter()
-            .map(|(id, name, summary, house, date)| NewsSubject {
+            .map(|(id, name, summary, house, date, checked_at)| NewsSubject {
                 kind: NewsSubjectKind::Topic,
                 id,
                 name,
@@ -1903,72 +1958,123 @@ impl DataStore for PostgresStore {
                 summary,
                 first_date: date,
                 last_date: date,
+                checked_at,
             })
             .collect())
     }
 
-    async fn store_news(
+    async fn news_candidates(
         &self,
         subject: &NewsSubject,
-        articles: &[NewsArticle],
-        model: &str,
-    ) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
-        for article in articles {
-            let (article_id,): (Uuid,) = sqlx::query_as(
-                r#"
-                INSERT INTO news_articles
-                    (url, title, domain, published_at, image_url, language)
-                VALUES ($1, $2, $3, $4, $5, $6)
-                ON CONFLICT (url) DO UPDATE SET
-                    title = EXCLUDED.title,
-                    published_at = COALESCE(news_articles.published_at, EXCLUDED.published_at),
-                    image_url = COALESCE(news_articles.image_url, EXCLUDED.image_url)
-                RETURNING id
-                "#,
-            )
-            .persistent(false)
-            .bind(&article.url)
-            .bind(&article.title)
-            .bind(&article.domain)
-            .bind(article.published_at)
-            .bind(&article.image_url)
-            .bind(&article.language)
-            .fetch_one(&mut *tx)
-            .await?;
+        terms: &MatchTerms,
+        limit: u32,
+    ) -> Result<Vec<NewsArticle>> {
+        let (phrase, words): (Option<&str>, Vec<&str>) = match terms {
+            MatchTerms::Phrase(phrase) => (Some(phrase.as_str()), Vec::new()),
+            MatchTerms::Words(words) => (None, words.iter().map(String::as_str).collect()),
+        };
+        let (start, end) = crate::news::match_window(subject);
+        let linked = match subject.kind {
+            NewsSubjectKind::Bill => {
+                "SELECT 1 FROM bill_news n WHERE n.bill_id = $6 AND n.article_id = a.id"
+            }
+            NewsSubjectKind::Topic => {
+                "SELECT 1 FROM topic_news n WHERE n.topic_id = $6 AND n.article_id = a.id"
+            }
+        };
+        let sql = format!(
+            r#"
+            SELECT a.url, a.title, a.outlet, a.published_at, a.image_url, a.snippet
+            FROM news_articles a
+            WHERE COALESCE(a.published_at, a.first_seen_at) >= $3::date
+              AND COALESCE(a.published_at, a.first_seen_at) < $4::date
+              AND a.first_seen_at > COALESCE($5, '-infinity'::timestamptz)
+              AND CASE WHEN $1::text IS NOT NULL
+                    THEN a.search @@ phraseto_tsquery('english', $1)
+                    ELSE (SELECT count(*) FROM unnest($2::text[]) w
+                          WHERE a.search @@ plainto_tsquery('english', w)) >= 2
+                  END
+              AND NOT EXISTS ({linked})
+            ORDER BY COALESCE(a.published_at, a.first_seen_at) DESC
+            LIMIT $7
+            "#
+        );
+        let rows = sqlx::query_as::<
+            _,
+            (
+                String,
+                String,
+                String,
+                Option<DateTime<Utc>>,
+                Option<String>,
+                Option<String>,
+            ),
+        >(&sql)
+        .persistent(false)
+        .bind(phrase)
+        .bind(&words)
+        .bind(start)
+        .bind(end)
+        .bind(subject.checked_at)
+        .bind(subject.id)
+        .bind(limit as i64)
+        .fetch_all(&self.pool)
+        .await?;
 
-            let link = match subject.kind {
-                NewsSubjectKind::Bill => {
-                    r#"
-                    INSERT INTO bill_news (bill_id, article_id, model)
-                    VALUES ($1, $2, $3)
-                    ON CONFLICT (bill_id, article_id) DO NOTHING
-                    "#
-                }
-                NewsSubjectKind::Topic => {
-                    r#"
-                    INSERT INTO topic_news (topic_id, article_id, model)
-                    VALUES ($1, $2, $3)
-                    ON CONFLICT (topic_id, article_id) DO NOTHING
-                    "#
-                }
-            };
+        Ok(rows
+            .into_iter()
+            .map(
+                |(url, title, outlet, published_at, image_url, snippet)| NewsArticle {
+                    url,
+                    title,
+                    outlet,
+                    published_at,
+                    image_url,
+                    snippet,
+                },
+            )
+            .collect())
+    }
+
+    async fn store_news_links(
+        &self,
+        subject: &NewsSubject,
+        urls: &[String],
+        model: &str,
+        checked_at: DateTime<Utc>,
+    ) -> Result<()> {
+        let (link, mark) = match subject.kind {
+            NewsSubjectKind::Bill => (
+                r#"
+                INSERT INTO bill_news (bill_id, article_id, model)
+                SELECT $1, a.id, $3 FROM news_articles a WHERE a.url = ANY($2)
+                ON CONFLICT (bill_id, article_id) DO NOTHING
+                "#,
+                "UPDATE bills SET news_checked_at = $2 WHERE id = $1",
+            ),
+            NewsSubjectKind::Topic => (
+                r#"
+                INSERT INTO topic_news (topic_id, article_id, model)
+                SELECT $1, a.id, $3 FROM news_articles a WHERE a.url = ANY($2)
+                ON CONFLICT (topic_id, article_id) DO NOTHING
+                "#,
+                "UPDATE topics SET news_checked_at = $2 WHERE id = $1",
+            ),
+        };
+        let mut tx = self.pool.begin().await?;
+        if !urls.is_empty() {
             sqlx::query(link)
                 .persistent(false)
                 .bind(subject.id)
-                .bind(article_id)
+                .bind(urls)
                 .bind(model)
                 .execute(&mut *tx)
                 .await?;
         }
-
-        let mark = match subject.kind {
-            NewsSubjectKind::Bill => "UPDATE bills SET news_checked_at = now() WHERE id = $1",
-            NewsSubjectKind::Topic => "UPDATE topics SET news_checked_at = now() WHERE id = $1",
-        };
         sqlx::query(mark)
             .persistent(false)
             .bind(subject.id)
+            .bind(checked_at)
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
