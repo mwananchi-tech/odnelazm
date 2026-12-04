@@ -197,7 +197,11 @@ impl PostgresStore {
         // persistent(false) on every query uses PostgreSQL's unnamed prepared statement slot,
         // which the server overwrites on each use rather than accumulating named statements
         // (sqlx_s_1, sqlx_s_2, ...) that persist across connection reuse by a pooler.
+        // A small pool: the pipeline never runs more than a handful of queries
+        // at once, and a session-mode pooler caps clients across every job
+        // sharing the database.
         let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(5)
             .connect(database_url)
             .await?;
         Ok(Self { pool })

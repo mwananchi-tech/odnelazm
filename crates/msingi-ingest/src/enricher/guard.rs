@@ -89,9 +89,70 @@ impl BatchGuard {
     }
 }
 
+/// Run a pending query, retrying once after `wait`. A failed pending query
+/// must never read as "nothing pending"; the caller stops the target on the
+/// error this returns.
+pub async fn fetch_with_retry<T, E, F, Fut>(fetch: F, wait: Duration) -> Result<T, E>
+where
+    F: Fn() -> Fut,
+    Fut: std::future::Future<Output = Result<T, E>>,
+    E: std::fmt::Display,
+{
+    match fetch().await {
+        Ok(rows) => Ok(rows),
+        Err(error) => {
+            log::warn!("pending query failed, retrying: {error}");
+            tokio::time::sleep(wait).await;
+            fetch().await
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// A query that fails its first `failures` calls, then returns one row.
+    fn flaky(failures: u32) -> (AtomicU32, u32) {
+        (AtomicU32::new(0), failures)
+    }
+
+    async fn call(state: &(AtomicU32, u32)) -> Result<Vec<u8>, String> {
+        let n = state.0.fetch_add(1, Ordering::SeqCst);
+        if n < state.1 {
+            Err(format!("unnamed prepared statement does not exist ({n})"))
+        } else {
+            Ok(vec![1])
+        }
+    }
+
+    #[tokio::test]
+    async fn fetch_with_retry_returns_rows_without_retrying() {
+        let state = flaky(0);
+        let rows = fetch_with_retry(|| call(&state), Duration::ZERO).await;
+        assert_eq!(rows, Ok(vec![1]));
+        assert_eq!(state.0.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn fetch_with_retry_recovers_from_one_failure() {
+        let state = flaky(1);
+        let rows = fetch_with_retry(|| call(&state), Duration::ZERO).await;
+        assert_eq!(rows, Ok(vec![1]));
+        assert_eq!(state.0.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn fetch_with_retry_gives_up_after_two_failures() {
+        let state = flaky(2);
+        let rows = fetch_with_retry(|| call(&state), Duration::ZERO).await;
+        assert_eq!(
+            rows,
+            Err("unnamed prepared statement does not exist (1)".to_owned())
+        );
+        assert_eq!(state.0.load(Ordering::SeqCst), 2);
+    }
 
     #[test]
     fn stops_after_consecutive_empty_batches() {
