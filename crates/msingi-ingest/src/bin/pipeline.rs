@@ -942,7 +942,8 @@ impl EnrichCmd {
     }
 
     /// Read every outlet's news feeds and store the stories not held yet.
-    /// Needs no LLM. Returns false when no feed could be read at all.
+    /// Needs no LLM. Returns false when no feed could be read, or an outlet's
+    /// stories could not be stored.
     async fn collect_news_feeds(&self, store: &PostgresStore, metrics: &dyn MetricsSink) -> bool {
         use msingi_ingest::news::{self, OUTLETS};
         use std::time::Duration;
@@ -950,6 +951,7 @@ impl EnrichCmd {
         let client = news_client();
         let lookback = chrono::Utc::now() - chrono::Duration::hours(news::FEED_LOOKBACK_HOURS);
         let (mut read, mut failed, mut collected, mut new) = (0u32, 0u32, 0usize, 0u64);
+        let mut store_failed = 0u32;
 
         for outlet in OUTLETS {
             let mut feeds: Vec<String> = Vec::new();
@@ -1037,21 +1039,24 @@ impl EnrichCmd {
                         articles.len()
                     );
                 }
-                Err(error) => log::error!("news-feeds: {}: {error}", outlet.name),
+                Err(error) => {
+                    store_failed += 1;
+                    log::error!("news-feeds: {}: {error}", outlet.name);
+                }
             }
         }
 
         metrics.counter("news_articles_collected", new, &[]);
         metrics.flush().await;
         log::info!(
-            "news-feeds complete: {read} feed(s) read, {failed} failed, {collected} stories, {new} new{}",
+            "news-feeds complete: {read} feed(s) read, {failed} failed, {collected} stories, {new} new, {store_failed} outlet(s) not stored{}",
             if self.dry_run {
                 " (dry run, nothing written)"
             } else {
                 ""
             }
         );
-        read > 0
+        read > 0 && store_failed == 0
     }
 
     /// Collect the latest stories, then match bills and topics against
@@ -1066,7 +1071,7 @@ impl EnrichCmd {
         use msingi_ingest::news;
 
         if !self.collect_news_feeds(store, metrics).await {
-            log::error!("news: no feed could be read; matching what is already collected");
+            log::error!("news: collection had failures; matching what is already collected");
         }
 
         let checked_at = chrono::Utc::now();
