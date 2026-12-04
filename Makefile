@@ -37,6 +37,7 @@ PIPELINE_FLAGS = --database-url $(DATABASE_URL) $(if $(METRICS_URL),--metrics-ur
 .PHONY: build check fmt sync-types ingest ingest-with-profiles enrich-bill-mentions enrich-bill-journeys \
         enrich-bill-speakers enrich-topics enrich-topic-speakers enrich-sittings \
         enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents enrich-bill-names \
+        enrich-news-feeds enrich-news \
         enrich-all \
         db-pull db-push \
         metrics-up metrics-down metrics-logs
@@ -144,11 +145,24 @@ enrich-bill-documents: build
 enrich-bill-names: build
 	$(PIPELINE) $(PIPELINE_FLAGS) enrich bill-names --concurrency $(CONCURRENCY)
 
+# Stories from Kenyan outlets' RSS feeds. No LLM. Feeds only hold the last
+# day or so, so this runs every few hours in CI.
+enrich-news-feeds: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich news-feeds
+
+# Collect stories, then match bills and topics against them; the model keeps
+# the stories about each one. NEWS_LIMIT caps the bills and topics checked.
+NEWS_LIMIT ?= 300
+enrich-news: build
+	$(PIPELINE) $(PIPELINE_FLAGS) enrich news \
+		--model $(MODEL) \
+		--news-limit $(NEWS_LIMIT) $(ENRICH_FLAGS)
+
 enrich-all: enrich-youtube enrich-standings enrich-bill-stages enrich-bill-documents \
             enrich-bill-names \
             enrich-bill-mentions \
             enrich-bill-journeys enrich-bill-speakers enrich-topics enrich-topic-speakers \
-            enrich-sittings
+            enrich-sittings enrich-news
 
 ## DB sync
 

@@ -189,8 +189,13 @@ struct EnrichCmd {
     #[arg(long, default_value_t = 4)]
     concurrency: usize,
 
-    /// Read and plan, but write nothing. Supported by the targets that need no
-    /// model: standings, bill-stages, bill-documents and bill-names.
+    /// Most bills and topics the news target matches in one run. Only those
+    /// with matching stories cost a model call.
+    #[arg(long, default_value_t = 300)]
+    news_limit: u32,
+
+    /// Read and plan, but write nothing. Supported by standings, bill-stages,
+    /// bill-documents, bill-names, news-feeds and news.
     #[arg(long)]
     dry_run: bool,
 }
@@ -251,6 +256,12 @@ impl EnrichCmd {
             EnrichTarget::BillStages => self.run_bill_stages(pipeline).await,
             EnrichTarget::BillDocuments => self.run_bill_documents(pipeline).await,
             EnrichTarget::BillNames => self.run_bill_names(pipeline).await,
+            EnrichTarget::NewsFeeds => {
+                if !self.collect_news_feeds(store, metrics).await {
+                    process::exit(1);
+                }
+            }
+            EnrichTarget::News => self.run_news(store, summarizer, metrics).await,
         }
     }
 
@@ -930,6 +941,238 @@ impl EnrichCmd {
         }
     }
 
+    /// Read every outlet's news feeds and store the stories not held yet.
+    /// Needs no LLM. Returns false when no feed could be read at all.
+    async fn collect_news_feeds(&self, store: &PostgresStore, metrics: &dyn MetricsSink) -> bool {
+        use odnelazm_ingest::news::{self, OUTLETS};
+        use std::time::Duration;
+
+        let client = news_client();
+        let lookback = chrono::Utc::now() - chrono::Duration::hours(news::FEED_LOOKBACK_HOURS);
+        let (mut read, mut failed, mut collected, mut new) = (0u32, 0u32, 0usize, 0u64);
+
+        for outlet in OUTLETS {
+            let mut feeds: Vec<String> = Vec::new();
+            match fetch_text(&client, outlet.homepage).await {
+                Ok(html) => feeds = news::discover_feeds(&html, outlet.homepage),
+                // Outlets that refuse the homepage still have their listed feeds.
+                Err(error) if !outlet.feeds.is_empty() => {
+                    log::info!("news-feeds: {} homepage: {error}", outlet.name)
+                }
+                Err(error) => log::warn!("news-feeds: {} homepage: {error}", outlet.name),
+            }
+            for feed in outlet.feeds {
+                if !feeds.iter().any(|f| f == feed) {
+                    feeds.push((*feed).to_owned());
+                }
+            }
+
+            let mut articles = Vec::new();
+            for feed in &feeds {
+                let mut page = 1;
+                loop {
+                    let url = if page == 1 {
+                        feed.clone()
+                    } else {
+                        news::feed_page_url(feed, page)
+                    };
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    let parsed = match fetch_text(&client, &url).await {
+                        Ok(xml) => news::parse_feed(&xml, outlet.name)
+                            .map_err(|e| format!("unreadable feed: {e}")),
+                        Err(error) => Err(error),
+                    };
+                    let parsed = match parsed {
+                        Ok(parsed) => parsed,
+                        Err(error) => {
+                            if page == 1 {
+                                failed += 1;
+                                metrics.counter("news_failures", 1, &[("stage", "feed")]);
+                                log::warn!("news-feeds: {} {url}: {error}", outlet.name);
+                            }
+                            break;
+                        }
+                    };
+                    if page == 1 {
+                        read += 1;
+                    }
+                    // Read older pages (WordPress `?paged=N`) until we pass the
+                    // lookback. A feed that ignores the parameter repeats page
+                    // one, which brings nothing new and ends the walk.
+                    let fresh: Vec<_> = parsed
+                        .items
+                        .into_iter()
+                        .filter(|a| !articles.iter().any(|b: &news::NewsArticle| b.url == a.url))
+                        .collect();
+                    let reached_lookback = fresh
+                        .iter()
+                        .filter_map(|a| a.published_at)
+                        .min()
+                        .is_none_or(|oldest| oldest < lookback);
+                    let more =
+                        !fresh.is_empty() && !reached_lookback && page < news::MAX_FEED_PAGES;
+                    articles.extend(fresh);
+                    if !more {
+                        break;
+                    }
+                    page += 1;
+                }
+            }
+
+            collected += articles.len();
+            if self.dry_run {
+                log::info!(
+                    "news-feeds: {}: {} stories read",
+                    outlet.name,
+                    articles.len()
+                );
+                continue;
+            }
+            match store.store_news_articles(&articles).await {
+                Ok(inserted) => {
+                    new += inserted;
+                    log::info!(
+                        "news-feeds: {}: {} stories read, {inserted} new",
+                        outlet.name,
+                        articles.len()
+                    );
+                }
+                Err(error) => log::error!("news-feeds: {}: {error}", outlet.name),
+            }
+        }
+
+        metrics.counter("news_articles_collected", new, &[]);
+        metrics.flush().await;
+        log::info!(
+            "news-feeds complete: {read} feed(s) read, {failed} failed, {collected} stories, {new} new{}",
+            if self.dry_run {
+                " (dry run, nothing written)"
+            } else {
+                ""
+            }
+        );
+        read > 0
+    }
+
+    /// Collect the latest stories, then match bills and topics against
+    /// everything collected and keep the stories the model judges to be
+    /// about each one.
+    async fn run_news(
+        &self,
+        store: &PostgresStore,
+        summarizer: &dyn Summarizer,
+        metrics: &dyn MetricsSink,
+    ) {
+        use odnelazm_ingest::news;
+
+        if !self.collect_news_feeds(store, metrics).await {
+            log::error!("news: no feed could be read; matching what is already collected");
+        }
+
+        let checked_at = chrono::Utc::now();
+        let mut subjects = store
+            .pending_bill_news(self.news_limit)
+            .await
+            .inspect_err(|e| log::error!("{e}"))
+            .unwrap_or_default();
+        let room = self.news_limit.saturating_sub(subjects.len() as u32);
+        if room > 0 {
+            subjects.extend(
+                store
+                    .pending_topic_news(room)
+                    .await
+                    .inspect_err(|e| log::error!("{e}"))
+                    .unwrap_or_default(),
+            );
+        }
+        log::info!("news: {} bill(s) and topic(s) to check", subjects.len());
+
+        let (mut judged, mut linked, mut failed) = (0u64, 0u64, 0u64);
+        for subject in &subjects {
+            let kind = subject.kind.as_str();
+            let candidates = match news::match_terms(subject) {
+                // Nothing to match on: record the match with no coverage.
+                None => Vec::new(),
+                Some(terms) => match store
+                    .news_candidates(subject, &terms, news::MAX_CANDIDATES as u32)
+                    .await
+                {
+                    Ok(candidates) => candidates,
+                    Err(error) => {
+                        failed += 1;
+                        log::error!("news: {kind} {}: {error}", subject.name);
+                        continue;
+                    }
+                },
+            };
+
+            let kept: Vec<String> = if candidates.is_empty() {
+                Vec::new()
+            } else {
+                judged += 1;
+                let prompt = news::relevance_prompt(subject, &candidates);
+                let reply = match summarizer.summarize(&prompt).await {
+                    Ok(reply) => reply,
+                    Err(error) => {
+                        failed += 1;
+                        metrics.counter("news_failures", 1, &[("stage", "relevance")]);
+                        log::warn!("news: {kind} {}: {error}", subject.name);
+                        continue;
+                    }
+                };
+                let Some(indexes) = news::parse_relevance(&reply, candidates.len()) else {
+                    failed += 1;
+                    metrics.counter("news_failures", 1, &[("stage", "relevance")]);
+                    log::warn!(
+                        "news: {kind} {}: no article list in the reply",
+                        subject.name
+                    );
+                    continue;
+                };
+                log::info!(
+                    "news: {kind} {}: kept {} of {} candidate(s)",
+                    subject.name,
+                    indexes.len(),
+                    candidates.len()
+                );
+                for &i in &indexes {
+                    log::info!("news:   {} ({})", candidates[i].title, candidates[i].outlet);
+                }
+                indexes
+                    .into_iter()
+                    .map(|i| candidates[i].url.clone())
+                    .collect()
+            };
+
+            if self.dry_run {
+                continue;
+            }
+            match store
+                .store_news_links(subject, &kept, &self.model, checked_at)
+                .await
+            {
+                Ok(()) => {
+                    linked += kept.len() as u64;
+                    metrics.counter("news_articles_linked", kept.len() as u64, &[("kind", kind)]);
+                }
+                Err(error) => {
+                    failed += 1;
+                    log::error!("news: {kind} {}: {error}", subject.name);
+                }
+            }
+        }
+        metrics.flush().await;
+        log::info!(
+            "news complete: {} checked, {judged} judged by the model, {linked} article(s) linked, {failed} failed{}",
+            subjects.len(),
+            if self.dry_run {
+                " (dry run, nothing written)"
+            } else {
+                ""
+            }
+        );
+    }
+
     /// Give bills the names they actually have and fold the duplicates those
     /// wrong names created. Needs no LLM.
     async fn run_bill_names(&self, pipeline: &IngestPipeline<PostgresStore>) {
@@ -953,6 +1196,8 @@ enum EnrichTarget {
     BillStages,
     BillDocuments,
     BillNames,
+    NewsFeeds,
+    News,
 }
 
 impl Display for EnrichTarget {
@@ -969,8 +1214,32 @@ impl Display for EnrichTarget {
             Self::BillStages => write!(f, "bill-stages"),
             Self::BillDocuments => write!(f, "bill-documents"),
             Self::BillNames => write!(f, "bill-names"),
+            Self::NewsFeeds => write!(f, "news-feeds"),
+            Self::News => write!(f, "news"),
         }
     }
+}
+
+/// HTTP client for news feeds and outlet homepages.
+fn news_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .user_agent("Mozilla/5.0 (compatible; odnelazm-pipeline)")
+        .build()
+        .unwrap_or_else(|e| {
+            log::error!("news: failed to build HTTP client: {e}");
+            process::exit(1);
+        })
+}
+
+/// GET a page as text, treating any non-success status as an error.
+async fn fetch_text(client: &reqwest::Client, url: &str) -> Result<String, String> {
+    let response = client.get(url).send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(format!("HTTP {status}"));
+    }
+    response.text().await.map_err(|e| e.to_string())
 }
 
 fn parse_date(s: &str) -> Result<NaiveDate, String> {

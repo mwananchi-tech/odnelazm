@@ -5,6 +5,7 @@ pub mod enricher;
 pub mod error;
 pub mod extract;
 pub mod metrics;
+pub mod news;
 pub mod pipeline;
 pub mod postgres;
 pub mod store;
