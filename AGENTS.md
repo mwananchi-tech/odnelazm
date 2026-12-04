@@ -4,20 +4,20 @@ Guide for coding agents (and humans) working in this repository. It documents th
 
 ## What this repo is
 
-`odnelazm` is a Rust workspace that scrapes, parses, and serves **Hansard transcripts of the Parliament of Kenya** (National Assembly and Senate) from [mzalendo.com](https://mzalendo.com). It powers a CLI, an MCP server for LLM clients, and a PostgreSQL ingestion + AI-enrichment pipeline that is the data backend for [Bunge Hub](https://github.com/mwananchi-tech/bunge-hub).
+`msingi` (formerly `odnelazm`) is a Rust workspace that collects, parses, and serves **records of the Parliament of Kenya** (National Assembly and Senate) from several sources: [mzalendo.com](https://mzalendo.com) (current and archive), official Parliament PDFs on parliament.go.ke, Parliament's YouTube streams, Kenyan news outlets' RSS feeds, and LLM enrichment. See the README for the source table. It powers a CLI, an MCP server for LLM clients, and a PostgreSQL ingestion + AI-enrichment pipeline that is the data backend for [Bunge Hub](https://github.com/mwananchi-tech/bunge-hub).
 
 ## Repository map
 
 ```
 crates/
-  odnelazm/          Core scraper/parser library
+  msingi/          Core scraper/parser library
     src/archive/     Old site: info.mzalendo.com (pre-2013-03-28), HTML parsing
     src/current/     Current site: mzalendo.com — listing scraper + in-process PDF extraction
     src/unified/     HansardScraper facade: automatic source routing + merged queries
     fixtures/        Saved HTML/PDF pages used by offline parser tests
-  odnelazm-cli/      `odnelazm` binary: sittings/sitting/members/all-members/profile, JSON/CSV/Parquet
-  odnelazm-mcp/      MCP server (stdio: mcp-local, HTTP/SSE: mcp-web)
-  odnelazm-ingest/   `odnelazm-pipeline` binary: ingest + enrich, PostgreSQL store
+  msingi-cli/      `msingi` binary: sittings/sitting/members/all-members/profile, JSON/CSV/Parquet
+  msingi-mcp/      MCP server (stdio: mcp-local, HTTP/SSE: mcp-web)
+  msingi-ingest/   `msingi-pipeline` binary: ingest + enrich, PostgreSQL store
     migrations/      Idempotent SQL migrations (see "Database" below)
     tests/            #[ignore]d DB integration tests
 docs/                Deep-dives: ingestion.md, enrichment.md
@@ -32,9 +32,9 @@ monitoring/          Prometheus + Grafana provisioning (make metrics-up)
 |---|---|
 | `make check` | The quality gate — mirrors CI exactly: `cargo fmt --all -- --check`, `cargo clippy -- -D warnings`, `cargo test --no-fail-fast`. Run before pushing; CI runs the same three steps. |
 | `make fmt` | Fix formatting in place. |
-| `cargo build -p odnelazm-ingest --release` | Build the pipeline (`make build`). |
-| `cargo run -p odnelazm-cli -- sittings --help` | Run the CLI. |
-| `cargo run -p odnelazm-mcp --bin mcp-local` | Run the MCP stdio server (`mcp-web` for HTTP/SSE). |
+| `cargo build -p msingi-ingest --release` | Build the pipeline (`make build`). |
+| `cargo run -p msingi-cli -- sittings --help` | Run the CLI. |
+| `cargo run -p msingi-mcp --bin mcp-local` | Run the MCP stdio server (`mcp-web` for HTTP/SSE). |
 | `make ingest START_DATE=… END_DATE=…` | Scrape and store sittings (see Makefile for all variables). |
 | `make enrich-all MODEL=… METRICS_URL=http://localhost:9091` | Generate all AI summaries via LM Studio or any OpenAI-compatible provider (`LLM_URL`, `LLM_API_KEY`). |
 | `make metrics-up` / `metrics-down` | Local Prometheus/Pushgateway/Grafana stack. |
@@ -43,8 +43,8 @@ monitoring/          Prometheus + Grafana provisioning (make metrics-up)
 Useful ignored-test invocations:
 
 ```bash
-ODNELAZM_TEST_DATABASE_URL=postgres://odnelazm:odnelazm@localhost:5432/odnelazm \
-  cargo test -p odnelazm-ingest --test reconciliation -- --ignored
+MSINGI_TEST_DATABASE_URL=postgres://msingi:msingi@localhost:5432/msingi \
+  cargo test -p msingi-ingest --test reconciliation -- --ignored
 ```
 
 ## Code style and enforcement
@@ -58,13 +58,13 @@ ODNELAZM_TEST_DATABASE_URL=postgres://odnelazm:odnelazm@localhost:5432/odnelazm 
 - SQL goes through `sqlx` as raw query strings. **Every query sets `.persistent(false)`** — required for compatibility with pooled connection poolers (see commit e447d02); don't drop it.
 - Regexes are module-level `LazyLock<Regex>` statics with a `.expect("invalid … regex")`.
 - Types exposed to MCP derive `schemars::JsonSchema` and `Serialize`/`Deserialize` with `#[serde(rename_all = "snake_case")]` where snake_case output matters.
-- **The raw_json TypeScript contract is generated, never hand-written.** The unified sitting/section/subsection/contribution structs derive `ts_rs::TS`; `cargo test` regenerates `crates/odnelazm/bindings/` (camelCase, matching what Bunge Hub reads through its postgres.js camel transform), CI fails if the committed bindings drift from the structs, and `make sync-types` regenerates and copies them into Bunge Hub. The `odnelazm-typegen` binary does the same export standalone (`cargo install --git https://github.com/mwananchi-tech/odnelazm --bin odnelazm-typegen`), which is how Bunge Hub regenerates from source without a local checkout. A struct change is not done until the bindings are regenerated, committed, and synced. The enricher's `transcript_to_text` reads the stored snake_case form — those are two different views of the same contract; change both or neither.
+- **The raw_json TypeScript contract is generated, never hand-written.** The unified sitting/section/subsection/contribution structs derive `ts_rs::TS`; `cargo test` regenerates `crates/msingi/bindings/` (camelCase, matching what Bunge Hub reads through its postgres.js camel transform), CI fails if the committed bindings drift from the structs, and `make sync-types` regenerates and copies them into Bunge Hub. The `msingi-typegen` binary does the same export standalone (`cargo install --git https://github.com/mwananchi-tech/msingi --bin msingi-typegen`), which is how Bunge Hub regenerates from source without a local checkout. A struct change is not done until the bindings are regenerated, committed, and synced. The enricher's `transcript_to_text` reads the stored snake_case form — those are two different views of the same contract; change both or neither.
 - Public items carry `///` doc comments; tests live inline in `#[cfg(test)] mod tests` at the bottom of the file they test.
 
 ## Testing conventions
 
-- `cargo test` must pass **offline**. Parser work is tested against saved pages in `crates/odnelazm/fixtures/` — when the source site changes format, save a new fixture there and test against it rather than hitting the live site.
-- Database integration tests in `crates/odnelazm-ingest/tests/` are `#[ignore]`d and run only when `ODNELAZM_TEST_DATABASE_URL` is set **and equals** `postgres://odnelazm:odnelazm@localhost:5432/odnelazm` (a deliberate guard against running against anything but the local Dockerized DB). They take a Postgres advisory lock so they don't stomp each other, and they assert real invariants (reconciliation idempotency, summary preservation, ingestion-run accounting).
+- `cargo test` must pass **offline**. Parser work is tested against saved pages in `crates/msingi/fixtures/` — when the source site changes format, save a new fixture there and test against it rather than hitting the live site.
+- Database integration tests in `crates/msingi-ingest/tests/` are `#[ignore]`d and run only when `MSINGI_TEST_DATABASE_URL` is set **and equals** `postgres://msingi:msingi@localhost:5432/msingi` (a deliberate guard against running against anything but the local Dockerized DB). They take a Postgres advisory lock so they don't stomp each other, and they assert real invariants (reconciliation idempotency, summary preservation, ingestion-run accounting).
 - One extractor smoke test soft-skips unless `/tmp/current_sitting.json` exists.
 - When you touch pipeline accounting, reconciliation, or source identity, the unit tests in `pipeline.rs` and `store.rs` are the spec — keep them passing and extend them in kind.
 
@@ -79,15 +79,15 @@ These are the load-bearing decisions. Check them before changing ingest/store co
 5. **Fail closed on unsupported items.** Listings that are external PDFs are recorded `unsupported_external_pdf`, make the run `partial`, and exit non-zero. Don't "fix" this by silently claiming completeness.
 6. **Ingestion-run accounting.** Every run satisfies `processed = succeeded + skipped + failed`, `processed <= discovered`, and a `succeeded` run has no failure metadata. Enforced by `IngestionRunCompletion::validate()`; `ingestion_runs` rows are written even for dry runs and crashes leave a `running` row.
 
-Ingestion and enrichment flows are documented in depth in [docs/ingestion.md](docs/ingestion.md) and [docs/enrichment.md](docs/enrichment.md). Read those before modifying `odnelazm-ingest`.
+Ingestion and enrichment flows are documented in depth in [docs/ingestion.md](docs/ingestion.md) and [docs/enrichment.md](docs/enrichment.md). Read those before modifying `msingi-ingest`.
 
 ## Database
 
-- PostgreSQL 14+; migrations are plain SQL in `crates/odnelazm-ingest/migrations/`, numbered 4-digit ascending.
-- **A new migration file is not enough.** Migrations are embedded via `include_str!` into the `MIGRATIONS` const in `crates/odnelazm-ingest/src/postgres.rs` and executed together with `sqlx::raw_sql` on **every** pipeline startup. To add one: create the file, then append it to the `MIGRATIONS` concat (and, where tests assert on it, the matching `#[cfg(test)] const`). It must be idempotent (`IF NOT EXISTS`, `ON CONFLICT`).
+- PostgreSQL 14+; migrations are plain SQL in `crates/msingi-ingest/migrations/`, numbered 4-digit ascending.
+- **A new migration file is not enough.** Migrations are embedded via `include_str!` into the `MIGRATIONS` const in `crates/msingi-ingest/src/postgres.rs` and executed together with `sqlx::raw_sql` on **every** pipeline startup. To add one: create the file, then append it to the `MIGRATIONS` concat (and, where tests assert on it, the matching `#[cfg(test)] const`). It must be idempotent (`IF NOT EXISTS`, `ON CONFLICT`).
 - `0003_dedupe_speakers.sql` is deliberately **excluded** from the runtime list: it is a one-shot destructive dedupe. Do not re-add it.
-- Before schema or ingestion work against real data, follow the backup/migration runbook in [crates/odnelazm-ingest/README.md](crates/odnelazm-ingest/README.md#canonical-data-migration-runbook) — verified `pg_dump`, ordered additive migrations, bounded dry-run first, verification SQL before/after.
-- Local DB: `docker compose -f ../bunge-hub/compose.yml up -d --wait postgres`, then `postgres://odnelazm:odnelazm@localhost:5432/odnelazm`.
+- Before schema or ingestion work against real data, follow the backup/migration runbook in [crates/msingi-ingest/README.md](crates/msingi-ingest/README.md#canonical-data-migration-runbook) — verified `pg_dump`, ordered additive migrations, bounded dry-run first, verification SQL before/after.
+- Local DB: `docker compose -f ../bunge-hub/compose.yml up -d --wait postgres`, then `postgres://msingi:msingi@localhost:5432/msingi`.
 
 ## Commits, PRs, CI
 
@@ -98,4 +98,4 @@ Ingestion and enrichment flows are documented in depth in [docs/ingestion.md](do
 
 ## Working with the live site
 
-mzalendo.com is a third-party source: default ingest concurrency is 4 and tests use fixtures, not the network. When a page format breaks the parsers, the fix loop is: save the page as a fixture → reproduce against the fixture → patch the parser → add/extend the fixture test. Scrapers live in `crates/odnelazm/src/{current,archive,unified}`; PDF extraction in `src/current/pdf.rs` rejects pages requiring OCR rather than guessing.
+mzalendo.com is a third-party source: default ingest concurrency is 4 and tests use fixtures, not the network. When a page format breaks the parsers, the fix loop is: save the page as a fixture → reproduce against the fixture → patch the parser → add/extend the fixture test. Scrapers live in `crates/msingi/src/{current,archive,unified}`; PDF extraction in `src/current/pdf.rs` rejects pages requiring OCR rather than guessing.
