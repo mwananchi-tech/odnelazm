@@ -4,7 +4,11 @@ use futures::future;
 use msingi::HansardScraper;
 use msingi_ingest::{
     DataStore, IngestPipeline,
-    enricher::{ChatCompletionsSummarizer, prompts},
+    enricher::{
+        ChatCompletionsSummarizer,
+        guard::{BatchGuard, StopReason},
+        prompts,
+    },
     metrics::{MetricsSink, NoopSink, prometheus::PrometheusPushSink},
     postgres::PostgresStore,
     summarize::{Summarizer, SummaryContext},
@@ -189,6 +193,17 @@ struct EnrichCmd {
     #[arg(long, default_value_t = 4)]
     concurrency: usize,
 
+    /// Stop each summary target after this many minutes; what is left stays
+    /// pending for the next run. Keeps one large backlog from using the whole
+    /// nightly job. Unset means no limit.
+    #[arg(long, env = "ENRICH_TIME_BUDGET_MINS")]
+    time_budget_mins: Option<u64>,
+
+    /// Set when a summary target stopped because its provider kept failing,
+    /// so the run exits non-zero.
+    #[arg(skip)]
+    provider_failed: std::sync::atomic::AtomicBool,
+
     /// Most bills and topics the news target matches in one run. Only those
     /// with matching stories cost a model call.
     #[arg(long, default_value_t = 300)]
@@ -201,6 +216,24 @@ struct EnrichCmd {
 }
 
 impl EnrichCmd {
+    fn time_budget(&self) -> Option<std::time::Duration> {
+        self.time_budget_mins
+            .map(|mins| std::time::Duration::from_secs(mins * 60))
+    }
+
+    /// Log why a summary loop stopped early, and remember a failing provider
+    /// so the run exits non-zero.
+    fn stopped_early(&self, target: &str, reason: &StopReason) {
+        match reason {
+            StopReason::ProviderFailing { .. } => {
+                self.provider_failed
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                log::error!("{target}: stopping, {reason}");
+            }
+            StopReason::BudgetUsed { .. } => log::warn!("{target}: stopping, {reason}"),
+        }
+    }
+
     /// Build the summarizer: the primary provider, plus the fallback provider
     /// when it is fully configured. A partial fallback configuration is
     /// warned about and ignored rather than silently misrouting.
@@ -263,6 +296,12 @@ impl EnrichCmd {
             }
             EnrichTarget::News => self.run_news(store, summarizer, metrics).await,
         }
+        if self
+            .provider_failed
+            .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            process::exit(1);
+        }
     }
 
     async fn run_bill_mentions(
@@ -272,6 +311,7 @@ impl EnrichCmd {
         metrics: &dyn MetricsSink,
     ) {
         let mut total = 0u64;
+        let mut guard = BatchGuard::new(self.time_budget());
         loop {
             let pending = store
                 .pending_bill_appearance_summaries(self.batch)
@@ -281,6 +321,7 @@ impl EnrichCmd {
             if pending.is_empty() {
                 break;
             }
+            let written_before = total;
             for chunk in pending.chunks(self.concurrency) {
                 let tasks: Vec<_> = chunk
                     .iter()
@@ -319,6 +360,10 @@ impl EnrichCmd {
             metrics.gauge("summaries_pending", 0.0, &[("target", "bill-mentions")]);
             metrics.flush().await;
             log::info!("bill-mentions: {total} done so far");
+            if let Some(reason) = guard.after_batch(total - written_before) {
+                self.stopped_early("bill-mentions", &reason);
+                break;
+            }
         }
         log::info!("bill-mentions complete: {total} summaries written");
     }
@@ -330,6 +375,7 @@ impl EnrichCmd {
         metrics: &dyn MetricsSink,
     ) {
         let mut total = 0u64;
+        let mut guard = BatchGuard::new(self.time_budget());
         loop {
             let pending = store
                 .pending_bill_journey_summaries(self.batch)
@@ -339,6 +385,7 @@ impl EnrichCmd {
             if pending.is_empty() {
                 break;
             }
+            let written_before = total;
             for chunk in pending.chunks(self.concurrency) {
                 let tasks: Vec<_> = chunk
                     .iter()
@@ -372,6 +419,10 @@ impl EnrichCmd {
             }
             metrics.flush().await;
             log::info!("bill-journeys: {total} done so far");
+            if let Some(reason) = guard.after_batch(total - written_before) {
+                self.stopped_early("bill-journeys", &reason);
+                break;
+            }
         }
         log::info!("bill-journeys complete: {total} summaries written");
     }
@@ -383,6 +434,7 @@ impl EnrichCmd {
         metrics: &dyn MetricsSink,
     ) {
         let mut total = 0u64;
+        let mut guard = BatchGuard::new(self.time_budget());
         loop {
             let pending = store
                 .pending_bill_summaries(self.batch)
@@ -392,6 +444,7 @@ impl EnrichCmd {
             if pending.is_empty() {
                 break;
             }
+            let written_before = total;
             for chunk in pending.chunks(self.concurrency) {
                 let tasks: Vec<_> = chunk
                     .iter()
@@ -438,6 +491,10 @@ impl EnrichCmd {
             }
             metrics.flush().await;
             log::info!("bill-speakers: {total} done so far");
+            if let Some(reason) = guard.after_batch(total - written_before) {
+                self.stopped_early("bill-speakers", &reason);
+                break;
+            }
         }
         log::info!("bill-speakers complete: {total} summaries written");
     }
@@ -449,6 +506,7 @@ impl EnrichCmd {
         metrics: &dyn MetricsSink,
     ) {
         let mut total = 0u64;
+        let mut guard = BatchGuard::new(self.time_budget());
         loop {
             let pending = store
                 .pending_topic_appearance_summaries(self.batch)
@@ -458,6 +516,7 @@ impl EnrichCmd {
             if pending.is_empty() {
                 break;
             }
+            let written_before = total;
             for chunk in pending.chunks(self.concurrency) {
                 let tasks: Vec<_> = chunk
                     .iter()
@@ -491,6 +550,10 @@ impl EnrichCmd {
             }
             metrics.flush().await;
             log::info!("topics: {total} done so far");
+            if let Some(reason) = guard.after_batch(total - written_before) {
+                self.stopped_early("topics", &reason);
+                break;
+            }
         }
         log::info!("topics complete: {total} summaries written");
     }
@@ -502,6 +565,7 @@ impl EnrichCmd {
         metrics: &dyn MetricsSink,
     ) {
         let mut total = 0u64;
+        let mut guard = BatchGuard::new(self.time_budget());
         loop {
             let pending = store
                 .pending_topic_summaries(self.batch)
@@ -511,6 +575,7 @@ impl EnrichCmd {
             if pending.is_empty() {
                 break;
             }
+            let written_before = total;
             for chunk in pending.chunks(self.concurrency) {
                 let tasks: Vec<_> = chunk
                     .iter()
@@ -557,6 +622,10 @@ impl EnrichCmd {
             }
             metrics.flush().await;
             log::info!("topic-speakers: {total} done so far");
+            if let Some(reason) = guard.after_batch(total - written_before) {
+                self.stopped_early("topic-speakers", &reason);
+                break;
+            }
         }
         log::info!("topic-speakers complete: {total} summaries written");
     }
@@ -863,6 +932,7 @@ impl EnrichCmd {
         metrics: &dyn MetricsSink,
     ) {
         let mut total = 0u64;
+        let mut guard = BatchGuard::new(self.time_budget());
         loop {
             let pending = store
                 .pending_sitting_summaries(self.batch)
@@ -872,6 +942,7 @@ impl EnrichCmd {
             if pending.is_empty() {
                 break;
             }
+            let written_before = total;
             let eff = self.concurrency.min(2);
             for chunk in pending.chunks(eff) {
                 let tasks: Vec<_> = chunk
@@ -911,6 +982,10 @@ impl EnrichCmd {
             }
             metrics.flush().await;
             log::info!("sittings: {total} done so far");
+            if let Some(reason) = guard.after_batch(total - written_before) {
+                self.stopped_early("sittings", &reason);
+                break;
+            }
         }
         log::info!("sittings complete: {total} summaries written");
     }

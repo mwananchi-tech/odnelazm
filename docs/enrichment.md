@@ -49,7 +49,7 @@ The two slots enable a **hybrid split entirely through settings** — for exampl
 | `ENRICH_SECONDARY_LLM_BASE_URL` / `ENRICH_SECONDARY_LLM_MODEL` | `https://openrouter.ai/api/v1` / `particle-ai/particle-1:free,baidu/ernie-5.5-flash-preview:free,google/gemma-4-31b-it:free` |
 | `ENRICH_SECONDARY_TARGETS` | `topics topic-speakers bill-speakers bill-journeys` |
 
-`topics` also embeds full transcripts (~30–75K tokens at worst), so every secondary pick must carry a comfortably larger context — 1M for the particle and ernie models, 262K for gemma-4-31b. All three were quality-checked against a real pipeline-shaped prompt. OpenRouter's free-model slugs and their upstream capacity rotate over time — when a pick stops resolving or stays rate-limited, choose another from https://openrouter.ai/models and update the variable. Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run.
+`topics` also embeds full transcripts (~30–75K tokens at worst), so every secondary pick must carry a comfortably larger context — 1M for the particle and ernie models, 262K for gemma-4-31b. All three were quality-checked against a real pipeline-shaped prompt. OpenRouter's free-model slugs and their upstream capacity rotate over time — when a pick stops resolving or stays rate-limited, choose another from https://openrouter.ai/models and update the variable. Until the primary is configured, the run exits with a notice instead of failing. Targets run sequentially and idempotently, so a partial failure is retried by the next scheduled run. Each summary target gets 40 minutes by default (repository variable `ENRICH_TIME_BUDGET_MINS` overrides it), so one large backlog, such as the topics backfill, cannot use the whole 300 minute job and starve the targets after it.
 
 ## The batch loop
 
@@ -61,6 +61,7 @@ Every target follows the same shape:
 4. **Persist per result.** Successes write the summary with the model identifier used; the pending query then stops returning that row.
 5. **Failures are non-fatal.** A failed call increments the `summary_failures` counter and logs a warning; the row simply stays pending and is retried on the next run. Store errors are likewise logged and skipped (`.ok()`).
 6. **Flush metrics** after each chunk, log running totals, repeat.
+7. **Stop early when stuck or out of time** (`enricher/guard.rs`). A failed row stays pending, so when the provider keeps failing the next batch is the same rows and the loop would never end; it would hammer the provider and burn the fallback provider's quota until the job timed out. The loop stops after three batches in a row that wrote nothing, and the run then exits non-zero. `--time-budget-mins` (env `ENRICH_TIME_BUDGET_MINS`) also stops a target once it has used that many minutes, leaving the rest pending for the next run.
 
 The `sittings` target internally caps concurrency at 2 (`self.concurrency.min(2)`) because full transcripts are large; everything else honours the flag.
 
