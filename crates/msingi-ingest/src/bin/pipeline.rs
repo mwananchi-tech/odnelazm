@@ -6,7 +6,7 @@ use msingi_ingest::{
     DataStore, IngestPipeline,
     enricher::{
         ChatCompletionsSummarizer,
-        guard::{BatchGuard, StopReason},
+        guard::{BatchGuard, StopReason, fetch_with_retry},
         prompts,
     },
     metrics::{MetricsSink, NoopSink, prometheus::PrometheusPushSink},
@@ -229,12 +229,7 @@ impl EnrichCmd {
         F: Fn() -> Fut,
         Fut: std::future::Future<Output = msingi_ingest::Result<Vec<T>>>,
     {
-        match fetch().await {
-            Ok(rows) => return Some(rows),
-            Err(error) => log::warn!("{target}: pending query failed, retrying: {error}"),
-        }
-        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-        match fetch().await {
+        match fetch_with_retry(fetch, std::time::Duration::from_secs(5)).await {
             Ok(rows) => Some(rows),
             Err(error) => {
                 self.target_failed
