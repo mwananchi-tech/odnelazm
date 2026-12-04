@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 
 use odnelazm::{DataSource, HansardSitting, StandingEnd};
@@ -8,6 +8,7 @@ use crate::Result;
 use crate::bill_match::BillIdentity;
 use crate::bill_name::{BillNamePlan, BillNamingState};
 use crate::extract::{ExtractedBillMention, ExtractedTopic};
+use crate::news::{MatchTerms, NewsArticle, NewsSubject};
 use crate::youtube::{SectionAnchor, TranscriptSegment};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -530,6 +531,39 @@ pub trait DataStore: Send + Sync {
     /// duplicate into its survivor so no debate is lost. `checked` names the
     /// bills whose tracker page was read this run. Returns (renamed, merged).
     async fn apply_bill_names(&self, plan: &BillNamePlan, checked: &[Uuid]) -> Result<(u64, u64)>;
+
+    /// Store stories read from news feeds. Stories already held are left as
+    /// they are. Returns how many were new.
+    async fn store_news_articles(&self, articles: &[NewsArticle]) -> Result<u64>;
+
+    /// Bills debated in the last 90 days that have not been matched since
+    /// the newest collected story. Most recently debated first.
+    async fn pending_bill_news(&self, limit: u32) -> Result<Vec<NewsSubject>>;
+
+    /// Statements and questions from the last 30 days that have a summary
+    /// and have not been matched since the newest collected story. Newest
+    /// first.
+    async fn pending_topic_news(&self, limit: u32) -> Result<Vec<NewsSubject>>;
+
+    /// Collected stories that match the subject's terms within its date
+    /// window, were collected after its last match, and are not linked to it
+    /// yet. Newest first.
+    async fn news_candidates(
+        &self,
+        subject: &NewsSubject,
+        terms: &MatchTerms,
+        limit: u32,
+    ) -> Result<Vec<NewsArticle>>;
+
+    /// Link the kept stories (by URL) to the subject and record when it was
+    /// matched, in one transaction. An empty list only records the match.
+    async fn store_news_links(
+        &self,
+        subject: &NewsSubject,
+        urls: &[String],
+        model: &str,
+        checked_at: DateTime<Utc>,
+    ) -> Result<()>;
 
     /// Enrich an existing member row with profile-page data.
     async fn update_member_profile(
