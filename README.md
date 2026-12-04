@@ -25,3 +25,7 @@ Each source keeps its own identity namespace. Canonical sittings and members are
 - [msingi-cli](./crates/msingi-cli/): command line tool for browsing and fetching sittings, transcripts and member data; supports JSON, CSV and Parquet output
 - [msingi-mcp](./crates/msingi-mcp): MCP server that exposes Hansard data as tools for LLM clients; supports stdio (Claude Desktop) and HTTP/SSE transports
 - [msingi-ingest](./crates/msingi-ingest/): the `msingi-pipeline` binary. Ingests sittings, members, bills and video timestamps into PostgreSQL and runs AI enrichment
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI policy](AI_POLICY.md) first. The project is licensed under the [GPL-3.0](LICENSE).
