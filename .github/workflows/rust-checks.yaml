@@ -17,6 +17,24 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
+        with:
+          # Full history, so the co-author check can read every commit in the PR.
+          fetch-depth: 0
+
+      # Squash merges copy co-author lines from a PR's commits onto main, and
+      # GitHub then lists the AI tool as a repository contributor. Reject any
+      # commit that names an AI assistant as co-author.
+      - name: No AI co-authors
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}^!', github.sha) }}
+        run: |
+          found=$(git log --format='%h %s%n%b' "$RANGE" \
+            | grep -iE '^co-authored-by:.*@(anthropic\.com|openai\.com)' || true)
+          if [ -n "$found" ]; then
+            echo "::error::Remove the AI co-author line from these commits (reword them and force-push the branch):"
+            git log --format='%h %s' "$RANGE" --grep='@anthropic.com' --grep='@openai.com' -i
+            exit 1
+          fi
 
       # Keep in sync with rust-toolchain.toml (single source of truth). The
       # action's version refs (1.100 etc.) resolve to x.y.0 toolchains with no
