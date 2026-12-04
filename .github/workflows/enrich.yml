@@ -1,0 +1,226 @@
+name: Scheduled Enrichment
+
+# Runs the enrichment pipeline against the configured database and
+# OpenAI-compatible provider. Fully provider-agnostic: nothing is hardcoded —
+# every endpoint and credential comes from repository configuration:
+#
+#   Secrets (Settings → Secrets and variables → Actions):
+#     ENRICH_DATABASE_URL  e.g. your production PostgreSQL connection string
+#     ENRICH_LLM_API_KEY   primary provider API key (omit for keyless local servers)
+#     ENRICH_SECONDARY_LLM_API_KEY  optional: secondary provider key
+#     ENRICH_FALLBACK_LLM_API_KEY  optional: last-resort provider key
+#   Variables (same page, "Variables" tab):
+#     ENRICH_LLM_BASE_URL   primary provider, e.g. https://openrouter.ai/api/v1
+#     ENRICH_LLM_MODEL      primary model(s), comma-separated fallback order
+#     ENRICH_SECONDARY_LLM_BASE_URL  optional: secondary provider base URL
+#     ENRICH_SECONDARY_LLM_MODEL      optional: secondary model(s)
+#     ENRICH_SECONDARY_TARGETS       optional: space-separated targets routed
+#                                   to the secondary provider; all other targets
+#                                   use the primary
+#     ENRICH_FALLBACK_LLM_BASE_URL   optional: last-resort provider (e.g. a
+#                                   metered OpenCode Go key) tried only when a
+#                                   target's own provider chain fails entirely
+#     ENRICH_FALLBACK_LLM_MODEL      optional: last-resort model(s)
+#
+# This supports a hybrid split entirely through settings, e.g. a large-context
+# primary (Gemini Flash via Google AI Studio) for the full-transcript targets
+# and a free OpenRouter model for the short-prompt targets:
+#   ENRICH_LLM_BASE_URL   = Gemini OpenAI-compatible endpoint
+#   ENRICH_LLM_MODEL      = gemini-3-flash-preview
+#   ENRICH_SECONDARY_LLM_BASE_URL = https://openrouter.ai/api/v1
+#   ENRICH_SECONDARY_LLM_MODEL   = particle-ai/particle-1:free,baidu/ernie-5.5-flash-preview:free,google/gemma-4-31b-it:free
+#   ENRICH_SECONDARY_TARGETS     = topics topic-speakers bill-speakers bill-journeys
+# Free-model slugs on OpenRouter rotate (e.g. the qwen3-coder free tier was
+# retired in favor of others) — check https://openrouter.ai/models for the
+# current 1M-context free models when picking the secondary.
+# Targets listed for the secondary provider fall back to the primary when the
+# secondary is not configured.
+#
+# Until the primary is configured the workflow exits successfully with a
+# notice, so it is safe to enable before credentials exist.
+#
+# news runs early, before the long summary targets, so a run that reaches
+# the job timeout still searches; it reads whatever summaries already exist.
+#
+# Targets run sequentially and a failure in one does not stop the rest: each
+# target is idempotent (already-summarised items are skipped), so the next
+# scheduled run retries only what is left.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # daily at 03:00 UTC
+  workflow_dispatch:
+    # One checkbox per target, all ticked by default. Targets run in this
+    # order; a scheduled run runs all of them.
+    inputs:
+      youtube:
+        description: "youtube"
+        type: boolean
+        default: true
+      standings:
+        description: "standings"
+        type: boolean
+        default: true
+      bill_stages:
+        description: "bill-stages"
+        type: boolean
+        default: true
+      bill_documents:
+        description: "bill-documents"
+        type: boolean
+        default: true
+      bill_names:
+        description: "bill-names"
+        type: boolean
+        default: true
+      news:
+        description: "news"
+        type: boolean
+        default: true
+      bill_mentions:
+        description: "bill-mentions"
+        type: boolean
+        default: true
+      bill_journeys:
+        description: "bill-journeys"
+        type: boolean
+        default: true
+      bill_speakers:
+        description: "bill-speakers"
+        type: boolean
+        default: true
+      topics:
+        description: "topics"
+        type: boolean
+        default: true
+      topic_speakers:
+        description: "topic-speakers"
+        type: boolean
+        default: true
+      sittings:
+        description: "sittings"
+        type: boolean
+        default: true
+
+concurrency:
+  group: scheduled-enrichment
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      # Keep in sync with rust-toolchain.toml (single source of truth).
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.100.1"
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build pipeline
+        run: cargo build -p msingi-ingest --release
+
+      # The youtube enrichment target shells out to yt-dlp for the full
+      # channel listing and caption downloads; runners do not ship it.
+      - name: Install yt-dlp
+        run: python3 -m pip install --quiet --disable-pip-version-check yt-dlp
+
+      - name: Run enrichment
+        env:
+          DATABASE_URL: ${{ secrets.ENRICH_DATABASE_URL }}
+          # Primary provider: default for every target.
+          LLM_API_KEY: ${{ secrets.ENRICH_LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.ENRICH_LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.ENRICH_LLM_MODEL }}
+          # Optional secondary provider for a configurable subset of targets.
+          SECONDARY_API_KEY: ${{ secrets.ENRICH_SECONDARY_LLM_API_KEY }}
+          SECONDARY_BASE_URL: ${{ vars.ENRICH_SECONDARY_LLM_BASE_URL }}
+          SECONDARY_MODEL: ${{ vars.ENRICH_SECONDARY_LLM_MODEL }}
+          SECONDARY_TARGETS: ${{ vars.ENRICH_SECONDARY_TARGETS }}
+          # Which targets to run: every target on a schedule, the ticked ones
+          # on a manual run.
+          RUN_YOUTUBE: ${{ github.event_name != 'workflow_dispatch' || inputs.youtube }}
+          RUN_STANDINGS: ${{ github.event_name != 'workflow_dispatch' || inputs.standings }}
+          RUN_BILL_STAGES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_stages }}
+          RUN_BILL_DOCUMENTS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_documents }}
+          RUN_BILL_NAMES: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_names }}
+          RUN_NEWS: ${{ github.event_name != 'workflow_dispatch' || inputs.news }}
+          RUN_BILL_MENTIONS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_mentions }}
+          RUN_BILL_JOURNEYS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_journeys }}
+          RUN_BILL_SPEAKERS: ${{ github.event_name != 'workflow_dispatch' || inputs.bill_speakers }}
+          RUN_TOPICS: ${{ github.event_name != 'workflow_dispatch' || inputs.topics }}
+          RUN_TOPIC_SPEAKERS: ${{ github.event_name != 'workflow_dispatch' || inputs.topic_speakers }}
+          RUN_SITTINGS: ${{ github.event_name != 'workflow_dispatch' || inputs.sittings }}
+          # Optional last-resort provider, tried after a target's own chain.
+          FALLBACK_API_KEY: ${{ secrets.ENRICH_FALLBACK_LLM_API_KEY }}
+          FALLBACK_URL: ${{ vars.ENRICH_FALLBACK_LLM_BASE_URL }}
+          FALLBACK_MODEL: ${{ vars.ENRICH_FALLBACK_LLM_MODEL }}
+          # Some gateways (e.g. OpenCode Go) route and cache on a stable
+          # session id per client; other providers ignore the header.
+          LLM_SESSION_ID: ses-msingi-enrich-${{ github.run_id }}
+          # Each summary target stops after this many minutes so one big
+          # backlog cannot use the whole job; the rest waits for tomorrow.
+          # Six summary targets at 40 minutes plus the scrape targets fit
+          # inside the 300 minute timeout.
+          ENRICH_TIME_BUDGET_MINS: ${{ vars.ENRICH_TIME_BUDGET_MINS || '40' }}
+        run: |
+          set -u
+          if [ -z "${DATABASE_URL:-}" ] || [ -z "${LLM_BASE_URL:-}" ] || [ -z "${LLM_MODEL:-}" ]; then
+            echo "::notice::ENRICH_* secrets/variables are not configured; skipping enrichment run."
+            exit 0
+          fi
+          TARGETS=""
+          for target in youtube standings bill-stages bill-documents bill-names news bill-mentions bill-journeys bill-speakers topics topic-speakers sittings; do
+            flag="RUN_$(echo "$target" | tr 'a-z-' 'A-Z_')"
+            if [ "${!flag:-false}" = "true" ]; then
+              TARGETS="$TARGETS $target"
+            fi
+          done
+          if [ -z "$TARGETS" ]; then
+            echo "::notice::No targets selected; nothing to run."
+            exit 0
+          fi
+          secondary=" ${SECONDARY_TARGETS:-} "
+          failed=0
+          for target in $TARGETS; do
+            url="$LLM_BASE_URL"; model="$LLM_MODEL"; key="$LLM_API_KEY"; provider="primary"
+            case "$secondary" in
+              *" $target "*)
+                if [ -n "${SECONDARY_BASE_URL:-}" ] && [ -n "${SECONDARY_MODEL:-}" ]; then
+                  url="$SECONDARY_BASE_URL"; model="$SECONDARY_MODEL"
+                  key="${SECONDARY_API_KEY:-}"; provider="secondary"
+                else
+                  echo "::warning::$target is listed for the secondary provider but ENRICH_SECONDARY_LLM_* is not configured; using the primary provider."
+                fi
+                ;;
+            esac
+            echo "::group::enrich $target ($provider: $model)"
+            args=(enrich "$target" --llm-url "$url" --model "$model" --concurrency 2 --batch 10)
+            if [ -n "$key" ]; then
+              args+=(--api-key "$key")
+            fi
+            # Last resort: when fully configured, every target falls through
+            # to this provider after its own chain fails entirely.
+            if [ -n "${FALLBACK_URL:-}" ] && [ -n "${FALLBACK_MODEL:-}" ]; then
+              args+=(--fallback-llm-url "$FALLBACK_URL" --fallback-model "$FALLBACK_MODEL")
+              if [ -n "${FALLBACK_API_KEY:-}" ]; then
+                args+=(--fallback-api-key "$FALLBACK_API_KEY")
+              fi
+            elif [ -n "${FALLBACK_URL:-}" ] || [ -n "${FALLBACK_MODEL:-}" ]; then
+              echo "::warning::ENRICH_FALLBACK_LLM_BASE_URL and ENRICH_FALLBACK_LLM_MODEL must be set together; fallback disabled."
+            fi
+            if ./target/release/msingi-pipeline "${args[@]}"; then
+              echo "enrich $target: done"
+            else
+              echo "::error::enrich $target failed"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $failed

@@ -1,0 +1,29 @@
+[package]
+name = "msingi-cli"
+description = "Command line interface for browsing Kenyan parliamentary data with msingi"
+version = "1.0.0-beta.6"
+readme = "README.md"
+authors.workspace = true
+edition.workspace = true
+categories.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "msingi"
+path = "./src/main.rs"
+
+[dependencies]
+chrono = "0.4.44"
+clap = { version = "4.6.1", features = ["derive"] }
+env_logger = "0.11.10"
+log = "0.4.22"
+msingi = { version = "1.0.0-beta.7", path = "../msingi" }
+polars = { version = "0.52", default-features = false, features = ["json", "csv", "parquet", "lazy"] }
+serde = "1.0.228"
+serde_json = "1.0.150"
+tokio = { version = "1.50.0", features = ["macros", "rt-multi-thread"] }
+
+# Fails the build on unused dependencies (Rust 1.100+ cargo lint).
+[lints.cargo]
+unused_dependencies = "deny"
